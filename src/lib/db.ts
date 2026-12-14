@@ -174,6 +174,10 @@ export function getDb(): Database.Database {
     ensureColumn(db, 'recipes', 'menu_name', 'TEXT');
     ensureColumn(db, 'recipes', 'is_mine', 'INTEGER');
     ensureColumn(db, 'recipes', 'source_id', 'TEXT');
+    // The read-only share link, minted on demand and revocable. Indexed because
+    // the public page looks a recipe up by it on every visit.
+    ensureColumn(db, 'recipes', 'share_token', 'TEXT');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_recipes_share_token ON recipes(share_token)');
     migrateSectionSentinels(db);
     backfillIsMine(db);
     migrateSources(db);

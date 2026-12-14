@@ -1,0 +1,215 @@
+/* The shared recipe, on screen and on paper — the recipe-card treatment.
+
+   One layout serves both: the sheet is sized in inches and the print rules only
+   take the furniture away, so what is read on screen is what comes out of the
+   printer. Colour is kept on deliberately — print-color-adjust tells the
+   browser not to helpfully strip the band and the photograph.
+
+   mockups/recipe-print.html holds the four treatments this was chosen over. */
+
+:root {
+  --band: #1f4d3f;
+  --tile: #f3f6f4;
+  --ink: #111112;
+  --soft: #767676;
+  --rule: #e2e2df;
+}
+
+.sheet-wrap {
+  background: #edece8;
+  min-height: 100vh;
+  padding: 28px 16px 48px;
+}
+
+.sheet {
+  width: 8.5in;
+  max-width: 100%;
+  margin: 0 auto;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+  font-family: 'Neue Haas Grotesk Text', 'Helvetica Neue', Helvetica, Arial, system-ui, sans-serif;
+  overflow: hidden;
+}
+
+/* ── head: picture, then the band carrying the title ─────── */
+
+.s-photo {
+  display: block;
+  width: 100%;
+  height: 2.5in;
+  object-fit: cover;
+  background: #e8e7e3;
+}
+.s-band {
+  background: var(--band);
+  color: #fff;
+  padding: 16px 0.6in 15px;
+}
+.s-band h1 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+.s-desc {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cfe0d8;
+  max-width: 52ch;
+}
+.s-meta {
+  margin: 9px 0 0;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cfe0d8;
+}
+.s-meta b { font-weight: 400; color: #fff; }
+.s-meta i { font-style: normal; padding: 0 5px; opacity: 0.5; }
+
+/* ── body: ingredients left, method right ────────────────── */
+
+.s-body {
+  display: grid;
+  grid-template-columns: 2.5in 1fr;
+  gap: 26px;
+  padding: 24px 0.6in 0.5in;
+}
+.s-ing { grid-column: 1; }
+.s-method { grid-column: 2; }
+
+.s-body h2 {
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: var(--band);
+  margin: 0 0 13px;
+}
+.s-section {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 400;
+  color: var(--band);
+  margin: 13px 0 7px;
+}
+.s-method .s-section { font-size: 12px; letter-spacing: 0; font-weight: 700; margin: 16px 0 9px; }
+
+/* Ingredients sit on a tile; the tile stops where they do. */
+.s-ing-inner {
+  background: var(--tile);
+  border-radius: 10px;
+  padding: 16px 15px 10px;
+}
+.s-ing-list { list-style: none; margin: 0 0 6px; padding: 0; }
+.s-ing-list li {
+  display: flex;
+  gap: 9px;
+  margin: 0 0 7px;
+  align-items: baseline;
+  font-size: 12.5px;
+  line-height: 1.45;
+  break-inside: avoid;
+}
+.s-ing-list .amt {
+  flex: 0 0 auto;
+  min-width: 48px;
+  font-weight: 700;
+  color: var(--band);
+  font-variant-numeric: tabular-nums;
+}
+.s-ing-list .nm em { font-style: normal; color: var(--soft); }
+
+.s-steps { list-style: none; margin: 0; padding: 0; }
+.s-steps li {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 13px;
+  break-inside: avoid;
+}
+.s-steps li .n {
+  flex: 0 0 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--band);
+  color: #fff;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.s-steps li p { margin: 0; font-size: 13px; line-height: 1.55; padding-top: 2px; }
+
+.s-notes { margin-top: 18px; }
+.s-notes p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #444; }
+
+/* ── foot: where the sheet came from ─────────────────────── */
+
+.s-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0.6in;
+  border-top: 1px solid var(--rule);
+  padding: 9px 0 0.42in;
+  font-size: 10.5px;
+  color: var(--soft);
+}
+.s-origin b { font-weight: 400; color: var(--band); }
+.s-origin i { font-style: normal; padding: 0 8px; color: #a9b3ae; }
+
+.s-print { margin: 0; }
+.s-print button {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid var(--band);
+  color: var(--band);
+  padding: 6px 13px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.s-print button:hover { background: var(--band); color: #fff; }
+
+/* ── paper ───────────────────────────────────────────────── */
+
+/* Margins belong to the page, not the sheet: a long recipe runs onto a second
+   sheet, and padding on the element would only indent the first one. */
+@page { size: letter; margin: 0.45in 0.5in; }
+
+@media print {
+  .sheet-wrap { background: #fff; padding: 0; min-height: 0; }
+  .sheet { width: auto; max-width: none; margin: 0; box-shadow: none; }
+  /* The band can't bleed past a page margin, so it sits inside it instead. */
+  .s-band { padding-left: 18px; padding-right: 18px; }
+  .s-body { padding: 20px 0 0; }
+  .s-foot { margin: 0; padding-bottom: 0; }
+  .s-print { display: none !important; }
+  h1, h2, h3 { break-after: avoid; }
+  /* Keep the band, the tile and the photograph — the point of this is colour. */
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ── small screens ───────────────────────────────────────── */
+
+/* `screen and` is load-bearing: a Letter page lays out at about 714px, inside
+   this breakpoint, so without it every printout would collapse to one column. */
+@media screen and (max-width: 760px) {
+  .sheet-wrap { padding: 0; }
+  .sheet { box-shadow: none; }
+  .s-photo { height: 44vw; }
+  .s-band { padding: 14px 18px 13px; }
+  .s-band h1 { font-size: 25px; }
+  .s-body { grid-template-columns: 1fr; gap: 24px; padding: 20px 18px 24px; }
+  /* Ingredients stay first in one column — you shop before you cook. */
+  .s-ing, .s-method { grid-column: 1; }
+  .s-foot { margin: 0 18px; padding-bottom: 24px; }
+}

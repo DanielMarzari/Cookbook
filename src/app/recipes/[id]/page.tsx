@@ -13,6 +13,7 @@ import { formatTime, titleCaseIngredient, labelFromTitle } from '@/lib/utils';
 import { convertUnitToGrams, convertMeasure, formatQuantity, type UnitSystem } from '@/lib/units';
 import { framingStyle } from '@/lib/image';
 import CookLogSection from '@/components/CookLogSection';
+import ShareRecipe from '@/components/ShareRecipe';
 import PhotoGallery from '@/components/PhotoGallery';
 import RecipeFlavorCard from '@/components/RecipeFlavorCard';
 import VariationChips, { type ActiveVersion } from '@/components/VariationChips';
@@ -495,6 +496,7 @@ export default function RecipeDetailPage() {
             <Heart size={17} strokeWidth={1.8} className={isFavorite ? 'fill-text text-text' : ''} />
           </button>
           <button onClick={() => router.push(`/recipes/${shownId}/edit`)} className="tlink text-text-secondary hover:text-text">Edit</button>
+          <ShareRecipe recipeId={shownId} title={recipe.title} />
           <button onClick={handleDuplicateRecipe} disabled={duplicating} className="tlink text-text-secondary hover:text-text disabled:opacity-50">
             {duplicating ? 'Duplicating…' : 'Duplicate'}
           </button>

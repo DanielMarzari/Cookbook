@@ -33,6 +33,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // A shared recipe is the same bargain: /r/<token> is readable by whoever holds
+  // the link and nothing else. It is a page only — there is no public recipe API
+  // to go with it, because nothing a guest does needs to write.
+  if (pathname.startsWith('/r/')) {
+    return NextResponse.next();
+  }
+
   // Allow other static assets
   if (
     pathname.startsWith('/_next') ||

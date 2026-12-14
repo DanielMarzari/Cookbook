@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recipe printout — five ways</title>
+<style>
+:root{ --ink:#111112; --soft:#767676; --rule:#e2e2df; --paper:#fff; }
+*{box-sizing:border-box}
+body{margin:0;background:#edece8;color:var(--ink);}
+body.only{background:#fff}
+body.only .opt{margin:0}
+body{
+  font-family:'Neue Haas Grotesk Text','Helvetica Neue',Helvetica,Arial,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;}
+.page-head{max-width:8.5in;margin:0 auto;padding:40px 0 8px}
+.page-head h1{font-size:30px;font-weight:400;letter-spacing:-.02em;margin:0 0 6px}
+.page-head p{margin:0;color:var(--soft);font-size:14px;line-height:1.5;max-width:60ch}
+.opt{max-width:8.5in;margin:34px auto 0}
+.opt-bar{display:flex;align-items:baseline;gap:14px;padding:0 0 10px}
+.opt-bar h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin:0;font-weight:400}
+.opt-bar p{margin:0;color:var(--soft);font-size:13px;flex:1;line-height:1.45}
+.opt-bar button{font:inherit;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  background:none;border:1px solid var(--ink);padding:6px 12px;cursor:pointer;color:var(--ink)}
+.opt-bar button:hover{background:var(--ink);color:#fff}
+
+/* A sheet is a sheet of Letter paper. */
+.sheet{width:8.5in;min-height:11in;background:var(--paper);padding:0.62in 0.6in 0.5in;
+  box-shadow:0 1px 3px rgba(0,0,0,.14);position:relative;overflow:hidden}
+.sheet h1{margin:0}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:12px;margin:0 0 13px;break-inside:avoid}
+.steps li p{margin:0}
+.ing-list{list-style:none;margin:0 0 14px;padding:0}
+.ing-list li{display:flex;gap:9px;margin:0 0 7px;break-inside:avoid;align-items:baseline}
+.ing-list .amt{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.ing-list .nm em{font-style:normal;color:var(--soft)}
+img{display:block;background:#f1f0ec}
+
+/* ── 1. Gallery ─────────────────────────── */
+#gallery .g-head{display:grid;grid-template-columns:1fr 2.6in;gap:22px;align-items:start;
+  border-bottom:1px solid var(--ink);padding-bottom:16px}
+#gallery .g-photo{width:2.6in;height:1.95in;object-fit:cover;order:2}
+#gallery .g-title{order:1}
+#gallery .g-title h1{font-size:40px;line-height:1.03;letter-spacing:-.025em;font-weight:400}
+#gallery .g-desc{margin:10px 0 0;font-size:13.5px;line-height:1.5;color:var(--soft);max-width:34ch}
+#gallery .g-meta{margin:14px 0 0;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+#gallery .g-meta b{font-weight:400;color:var(--ink)}
+#gallery .g-meta i{font-style:normal;padding:0 5px;color:var(--rule)}
+#gallery .g-body{display:grid;grid-template-columns:1fr 2.3in;gap:34px;padding-top:20px}
+#gallery h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;
+  margin:0 0 12px;padding-bottom:7px;border-bottom:1px solid var(--ink)}
+#gallery .step-section,#gallery .ing-section{font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  font-weight:400;color:var(--soft);margin:16px 0 8px}
+#gallery .steps li .n{flex:0 0 18px;font-size:11px;color:var(--soft);padding-top:3px;font-variant-numeric:tabular-nums}
+#gallery .steps li p{font-size:13.5px;line-height:1.58}
+#gallery .g-ing{font-size:13px;line-height:1.45}
+#gallery .g-ing .amt{min-width:52px;color:var(--ink)}
+#gallery .g-foot{position:absolute;left:.6in;right:.6in;bottom:.34in;border-top:1px solid var(--rule);
+  padding-top:7px;font-size:10.5px;color:var(--soft)}
+
+/* ── 2. Editorial ───────────────────────── */
+#editorial{--accent:#8c2f1e}
+#editorial .e-head{display:grid;grid-template-columns:1fr 2.9in;gap:26px;align-items:end}
+#editorial .e-kicker{margin:0 0 8px;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+#editorial .e-title h1{font-family:'Didot','Hoefler Text',Georgia,serif;font-size:50px;line-height:1;
+  letter-spacing:-.015em;font-weight:400}
+#editorial .e-desc{margin:12px 0 0;font-family:Georgia,serif;font-size:14px;line-height:1.55;
+  font-style:italic;color:#444;max-width:36ch}
+#editorial .e-meta{margin:14px 0 0;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
+#editorial .e-meta b{font-weight:400;color:var(--ink)}
+#editorial .e-meta i{font-style:normal;padding:0 6px;color:var(--accent)}
+#editorial .e-photo{width:2.9in;height:2.6in;object-fit:cover}
+#editorial .e-body{display:grid;grid-template-columns:1fr 2.4in;gap:36px;margin-top:26px;
+  border-top:3px double var(--accent);padding-top:22px}
+#editorial .e-method .step-section{font-family:Georgia,serif;font-style:italic;font-size:15px;
+  color:var(--accent);margin:18px 0 10px;font-weight:400}
+#editorial .steps li .n{flex:0 0 24px;font-family:'Didot','Hoefler Text',Georgia,serif;
+  font-size:20px;color:var(--accent);line-height:1;padding-top:2px}
+#editorial .steps li p{font-family:Georgia,serif;font-size:13.5px;line-height:1.62}
+#editorial .e-ing{background:#faf6f1;padding:16px 16px 10px;align-self:start}
+#editorial .e-ing h2{font-family:'Didot','Hoefler Text',Georgia,serif;font-size:19px;font-weight:400;
+  margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid var(--accent)}
+#editorial .ing-section{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);
+  margin:14px 0 7px;font-weight:400}
+#editorial .e-ing li{font-family:Georgia,serif;font-size:12.5px}
+#editorial .e-ing .amt{min-width:50px;font-weight:700}
+#editorial .e-foot{margin-top:20px;border-top:1px solid var(--rule);padding-top:7px;
+  font-size:10.5px;color:var(--soft);font-family:Georgia,serif;font-style:italic}
+
+/* ── 3. Recipe card ─────────────────────── */
+#card{--band:#1f4d3f;padding:0}
+#card .c-head{position:relative}
+#card .c-photo{width:100%;height:2.5in;object-fit:cover}
+#card .c-band{background:var(--band);color:#fff;padding:16px .6in 15px}
+#card .c-band h1{font-size:30px;font-weight:400;letter-spacing:-.015em;line-height:1.1}
+#card .c-meta{margin:9px 0 0;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#cfe0d8}
+#card .c-meta b{font-weight:400;color:#fff}
+#card .c-meta i{font-style:normal;padding:0 5px;opacity:.5}
+#card .c-body{display:grid;grid-template-columns:1fr 2.5in;gap:26px;padding:24px .6in .6in}
+#card h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;
+  color:var(--band);margin:0 0 13px}
+#card .step-section{font-size:12px;font-weight:700;color:var(--band);margin:16px 0 9px}
+#card .steps li .n{flex:0 0 21px;height:21px;border-radius:50%;background:var(--band);color:#fff;
+  font-size:11px;display:grid;place-items:center;margin-top:1px}
+#card .steps li p{font-size:13px;line-height:1.55;padding-top:2px}
+#card .c-ing{background:#f3f6f4;border-radius:10px;padding:16px 15px 10px;align-self:start}
+#card .ing-section{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--band);
+  margin:13px 0 7px;font-weight:400}
+#card .c-ing li{font-size:12.5px}
+#card .c-ing .amt{min-width:48px;font-weight:700;color:var(--band)}
+#card .c-foot{padding:0 .6in .4in;font-size:10.5px;color:var(--soft)}
+
+/* ── 4. Blueprint ───────────────────────── */
+#blueprint{--accent:#1d4e79;--grid:#dfe5ea}
+#blueprint .b-head{display:grid;grid-template-columns:1fr 2.2in;gap:20px;align-items:start}
+#blueprint .b-title h1{font-size:27px;font-weight:400;letter-spacing:-.01em;text-transform:uppercase}
+#blueprint .b-desc{margin:8px 0 0;font-size:12.5px;line-height:1.5;color:var(--soft);max-width:40ch}
+#blueprint .b-photo{width:2.2in;height:1.5in;object-fit:cover;border:1px solid var(--grid)}
+#blueprint .b-spec{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--grid);
+  border:1px solid var(--grid);margin:18px 0 0}
+#blueprint .b-spec div{background:#f7f9fb;padding:9px 11px}
+#blueprint .b-spec dt{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+#blueprint .b-spec dd{margin:3px 0 0;font-size:15px;font-variant-numeric:tabular-nums}
+#blueprint .b-body{display:grid;grid-template-columns:1fr 2.3in;gap:30px;margin-top:22px}
+#blueprint h2{font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:400;
+  color:var(--accent);margin:0 0 12px;padding-bottom:6px;border-bottom:2px solid var(--accent)}
+#blueprint .step-section,#blueprint .ing-section{font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--accent);margin:15px 0 8px;font-weight:400}
+#blueprint .steps li{border-bottom:1px dotted var(--grid);padding-bottom:11px}
+#blueprint .steps li .n{flex:0 0 26px;font-family:ui-monospace,Menlo,monospace;font-size:11px;
+  color:var(--accent);padding-top:2px}
+#blueprint .steps li p{font-size:12.5px;line-height:1.55}
+#blueprint .b-ing li{font-size:12px;border-bottom:1px dotted var(--grid);padding-bottom:6px}
+#blueprint .b-ing .amt{min-width:58px;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--accent)}
+#blueprint .b-foot{margin-top:18px;font-size:10px;color:var(--soft);font-family:ui-monospace,Menlo,monospace}
+
+/* ── 5. Kitchen ─────────────────────────── */
+#kitchen{--accent:#b4541f}
+#kitchen .k-head{display:flex;gap:18px;align-items:center;border-bottom:4px solid var(--accent);padding-bottom:14px}
+#kitchen .k-photo{width:1.5in;height:1.5in;object-fit:cover;border-radius:50%;flex:0 0 auto}
+#kitchen .k-title h1{font-size:36px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
+#kitchen .k-meta{margin:10px 0 0;font-size:13px;color:#333}
+#kitchen .k-meta b{font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.08em;color:var(--accent)}
+#kitchen .k-meta i{font-style:normal;padding:0 7px;color:#ccc}
+#kitchen .k-body{display:grid;grid-template-columns:1fr 2.6in;gap:30px;padding-top:20px}
+#kitchen h2{font-size:12px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;
+  color:var(--accent);margin:0 0 14px}
+#kitchen .step-section,#kitchen .ing-section{font-size:13px;font-weight:700;margin:18px 0 9px}
+#kitchen .steps li{margin-bottom:16px}
+#kitchen .steps li .n{flex:0 0 26px;font-size:17px;font-weight:700;color:var(--accent);line-height:1.3}
+#kitchen .steps li p{font-size:15px;line-height:1.55}
+#kitchen .k-ing li{font-size:14.5px;line-height:1.4;align-items:flex-start}
+#kitchen .k-ing .amt{min-width:0;font-weight:700}
+#kitchen .k-ing li::before{content:'';flex:0 0 13px;height:13px;border:1.5px solid var(--accent);
+  border-radius:2px;margin-top:3px}
+#kitchen .k-foot{margin-top:22px;border-top:1px solid var(--rule);padding-top:8px;font-size:11px;color:var(--soft)}
+
+/* ── print ──────────────────────────────── */
+/* Margins belong to the page, not the sheet: a long recipe runs onto a second
+   sheet, and padding on the element would only indent the first one. */
+@page{size:letter;margin:.5in .55in}
+@media print{
+  html,body{background:#fff}
+  .page-head,.opt-bar{display:none !important}
+  .opt{margin:0}
+  /* Only the chosen sheet goes to paper. */
+  body.printing .sheet:not(.print-me){display:none !important}
+  .sheet{width:auto;min-height:0;padding:0;box-shadow:none}
+  /* Pinned to the foot of the screen sheet; in print it just follows the text. */
+  #gallery .g-foot{position:static;margin-top:20px}
+  #card .c-body,#card .c-foot{padding-left:0;padding-right:0}
+  #card .c-band{padding-left:18px;padding-right:18px}
+  h1,h2,h3{break-after:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>The recipe, printed</h1>
+  <p>One recipe — Chocolate Babka, with its three ingredient sections — set five ways. Every one puts
+  the title and photograph at the top, the method down the left and the ingredients up the right, and every
+  one is a single sheet of Letter. Print any of them to see the PDF; only the sheet you choose goes to paper.</p>
+</div>
+
+<section class="opt">
+  <div class="opt-bar">
+    <h2>Gallery</h2>
+    <p>The cookbook’s own voice: hairline rules, one weight of type, the photograph carrying all the colour.</p>
+    <button data-print="gallery">Print this one</button>
+  </div>
+  <article class="sheet" id="gallery">
+      <header class="g-head">
+        <img class="g-photo" src="https://www.myjewishlearning.com/wp-content/uploads/2015/05/My-Mothers-Chocolate-Babka.jpg" alt="Chocolate Babka">
+        <div class="g-title">
+          <h1>Chocolate Babka</h1>
+          <p class="g-desc">Chocolate babka so good it could only be your mom's recipe.</p>
+          <p class="g-meta"><span><b>Prep</b> 1h 55m</span> <i>·</i> <span><b>Cook</b> 35m</span> <i>·</i> <span><b>Serves</b> 3</span> <i>·</i> <span><b>Difficulty</b> medium</span></p>
+        </div>
+      </header>
+      <div class="g-body">
+        <section class="g-method"><h2>Method</h2>
+        
+        <ol class="steps" start="1">
+          <li><span class="n">1</span><p>Pour warm milk into a small bowl. Sprinkle yeast and pinch of sugar over milk, stir lightly; let stand until foamy, about 5 minutes.</p></li><li><span class="n">2</span><p>In a bowl of electric mixer with paddle attachment, mix together ¾ cup sugar, 2 eggs, vanilla and egg yolks. Add yeast mixture and lightly mix to combine.</p></li><li><span class="n">3</span><p>In a bowl combine flour and salt. Add to egg mixture, and beat on low speed until almost all the flour is incorporated, about 30 seconds. Change to the dough hook. Add 2 sticks butter, and beat until flour mixture and butter are completely incorporated, and a smooth, soft dough that’s slightly sticky when squeezed is formed, about 10 minutes.</p></li><li><span class="n">4</span><p>Turn dough out onto a lightly floured surface, and knead a few turns until smooth. Butter a large bowl.</p></li><li><span class="n">5</span><p>Place dough in bowl, and turn to coat. Cover tightly with plastic wrap. Set aside in a warm place to rise until doubled in bulk, about 1 hour.</p></li><li><span class="n">6</span><p>To make the filling: Place chocolate chips, ½ cup sugar. ½ cup raw sugar, walnuts and cinnamon in the bowl of a food processor, process into coarse crumbs.</p></li><li><span class="n">7</span><p>Add the 1 ½ sticks butter and process until well combined; set filling aside.</p></li><li><span class="n">8</span><p>To make the streusel topping: In a large bowl, combine sugar, flour, and butter. Using a fork, stir until fully combined with clumps ranging in size from crumbs to 1 inch.</p></li><li><span class="n">9</span><p>To assemble: Preheat oven to 350°F. Generously butter your 9-by-5-by-2 3/4-inch loaf pan.</p></li><li><span class="n">10</span><p>In a small bowl beat the remaining egg with the 1 Tbsp cream, set bowl aside</p></li><li><span class="n">11</span><p>Punch back the dough, and transfer to a clean surface. Let rest 5 minutes. Cut into three equal pieces. Keep two pieces covered with plastic wrap while working with the remaining piece. On a generously floured surface, roll dough out into a 16-inch square; it should be about 1/8-inch thick.</p></li><li><span class="n">12</span><p>Brush edges with egg wash. Crumble ⅓ of the chocolate filling evenly over dough, leaving a 1/4-inch border. Roll dough up tightly like a jelly roll. Pinch ends together to seal. Now, twist 5 or 6 turns.</p></li><li><span class="n">13</span><p>Fold long roll in ½ and brush top of roll with egg wash. Carefully crumble 2 Tbsp more filling over the roll and twist folded roll a few more times.</p></li><li><span class="n">14</span><p>Place twisted roll into prepared baking pan (it will be a little messy)</p></li><li><span class="n">15</span><p>Brush the top of babka with egg wash. Crumble ⅓ of streusel topping over each loaf. Loosely cover each pan with plastic wrap, and let stand in a warm place 20-30 minutes.</p></li><li><span class="n">16</span><p>Bake babkas, rotating halfway through, until golden, about 35 minutes test for doneness. Toothpick should come out clean of dough when done. Remove from oven and transfer to wire racks until cool. Remove from pans; serve.</p></li>
+        </ol></section>
+        <aside class="g-ing"><h2>Ingredients</h2>
+        <h3 class="ing-section">For the dough</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1½ cup</span>
+                <span class="nm">Whole Milk<em>, approx. 110°F, warm</em></span>
+              </li><li>
+                <span class="amt">2 package</span>
+                <span class="nm">Active Dry Yeast<em>, (0.25 oz)</em></span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">White Granulated Sugar<em>, plus a pinch</em></span>
+              </li><li>
+                <span class="amt">3 piece</span>
+                <span class="nm">Whole Large Eggs<em>, (save 1 egg for egg wash), room temperature</em></span>
+              </li><li>
+                <span class="amt">1 tbsp</span>
+                <span class="nm">Heavy Cream<em>, (you can substitute milk), for egg wash</em></span>
+              </li><li>
+                <span class="amt">2 piece</span>
+                <span class="nm">Large Egg Yolks<em>, room temperature</em></span>
+              </li><li>
+                <span class="amt">1½ tsp</span>
+                <span class="nm">Vanilla Extract</span>
+              </li><li>
+                <span class="amt">6 cup</span>
+                <span class="nm">All-purpose Flour<em>, plus more for work surface</em></span>
+              </li><li>
+                <span class="amt">1 tsp</span>
+                <span class="nm">Salt</span>
+              </li><li>
+                <span class="amt">2 stick</span>
+                <span class="nm">Unsalted Butter<em>, room temperature, cut into 1-inch pieces, plus more to grease bowl and loaf pans</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the chocolate filling</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Semisweet Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Dark Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt">2½ tbsp</span>
+                <span class="nm">Ground Cinnamon</span>
+              </li><li>
+                <span class="amt">1 cup</span>
+                <span class="nm">Walnuts</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar in the Raw</span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Turbinado Sugar</span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks)</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the streusel topping</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1⅔ cup</span>
+                <span class="nm">Confectioners’ Sugar</span>
+              </li><li>
+                <span class="amt">1⅓ cup</span>
+                <span class="nm">All-purpose Flour</span>
+              </li><li>
+                <span class="amt">12 tbsp</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks), room temperature</em></span>
+              </li>
+        </ul></aside>
+      </div>
+      <footer class="g-foot">My Jewish Learning</footer></article>
+</section>
+<section class="opt">
+  <div class="opt-bar">
+    <h2>Editorial</h2>
+    <p>A magazine page. Serif display, a warm ink for the numbers, ingredients in a tinted rail.</p>
+    <button data-print="editorial">Print this one</button>
+  </div>
+  <article class="sheet" id="editorial">
+      <header class="e-head">
+        <div class="e-title">
+          <p class="e-kicker">Jewish</p>
+          <h1>Chocolate Babka</h1>
+          <p class="e-desc">Chocolate babka so good it could only be your mom's recipe.</p>
+          <p class="e-meta"><span><b>Prep</b> 1h 55m</span> <i>—</i> <span><b>Cook</b> 35m</span> <i>—</i> <span><b>Serves</b> 3</span> <i>—</i> <span><b>Difficulty</b> medium</span></p>
+        </div>
+        <img class="e-photo" src="https://www.myjewishlearning.com/wp-content/uploads/2015/05/My-Mothers-Chocolate-Babka.jpg" alt="Chocolate Babka">
+      </header>
+      <div class="e-body">
+        <section class="e-method">
+        
+        <ol class="steps" start="1">
+          <li><span class="n">1</span><p>Pour warm milk into a small bowl. Sprinkle yeast and pinch of sugar over milk, stir lightly; let stand until foamy, about 5 minutes.</p></li><li><span class="n">2</span><p>In a bowl of electric mixer with paddle attachment, mix together ¾ cup sugar, 2 eggs, vanilla and egg yolks. Add yeast mixture and lightly mix to combine.</p></li><li><span class="n">3</span><p>In a bowl combine flour and salt. Add to egg mixture, and beat on low speed until almost all the flour is incorporated, about 30 seconds. Change to the dough hook. Add 2 sticks butter, and beat until flour mixture and butter are completely incorporated, and a smooth, soft dough that’s slightly sticky when squeezed is formed, about 10 minutes.</p></li><li><span class="n">4</span><p>Turn dough out onto a lightly floured surface, and knead a few turns until smooth. Butter a large bowl.</p></li><li><span class="n">5</span><p>Place dough in bowl, and turn to coat. Cover tightly with plastic wrap. Set aside in a warm place to rise until doubled in bulk, about 1 hour.</p></li><li><span class="n">6</span><p>To make the filling: Place chocolate chips, ½ cup sugar. ½ cup raw sugar, walnuts and cinnamon in the bowl of a food processor, process into coarse crumbs.</p></li><li><span class="n">7</span><p>Add the 1 ½ sticks butter and process until well combined; set filling aside.</p></li><li><span class="n">8</span><p>To make the streusel topping: In a large bowl, combine sugar, flour, and butter. Using a fork, stir until fully combined with clumps ranging in size from crumbs to 1 inch.</p></li><li><span class="n">9</span><p>To assemble: Preheat oven to 350°F. Generously butter your 9-by-5-by-2 3/4-inch loaf pan.</p></li><li><span class="n">10</span><p>In a small bowl beat the remaining egg with the 1 Tbsp cream, set bowl aside</p></li><li><span class="n">11</span><p>Punch back the dough, and transfer to a clean surface. Let rest 5 minutes. Cut into three equal pieces. Keep two pieces covered with plastic wrap while working with the remaining piece. On a generously floured surface, roll dough out into a 16-inch square; it should be about 1/8-inch thick.</p></li><li><span class="n">12</span><p>Brush edges with egg wash. Crumble ⅓ of the chocolate filling evenly over dough, leaving a 1/4-inch border. Roll dough up tightly like a jelly roll. Pinch ends together to seal. Now, twist 5 or 6 turns.</p></li><li><span class="n">13</span><p>Fold long roll in ½ and brush top of roll with egg wash. Carefully crumble 2 Tbsp more filling over the roll and twist folded roll a few more times.</p></li><li><span class="n">14</span><p>Place twisted roll into prepared baking pan (it will be a little messy)</p></li><li><span class="n">15</span><p>Brush the top of babka with egg wash. Crumble ⅓ of streusel topping over each loaf. Loosely cover each pan with plastic wrap, and let stand in a warm place 20-30 minutes.</p></li><li><span class="n">16</span><p>Bake babkas, rotating halfway through, until golden, about 35 minutes test for doneness. Toothpick should come out clean of dough when done. Remove from oven and transfer to wire racks until cool. Remove from pans; serve.</p></li>
+        </ol></section>
+        <aside class="e-ing"><h2>What you need</h2>
+        <h3 class="ing-section">For the dough</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1½ cup</span>
+                <span class="nm">Whole Milk<em>, approx. 110°F, warm</em></span>
+              </li><li>
+                <span class="amt">2 package</span>
+                <span class="nm">Active Dry Yeast<em>, (0.25 oz)</em></span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">White Granulated Sugar<em>, plus a pinch</em></span>
+              </li><li>
+                <span class="amt">3 piece</span>
+                <span class="nm">Whole Large Eggs<em>, (save 1 egg for egg wash), room temperature</em></span>
+              </li><li>
+                <span class="amt">1 tbsp</span>
+                <span class="nm">Heavy Cream<em>, (you can substitute milk), for egg wash</em></span>
+              </li><li>
+                <span class="amt">2 piece</span>
+                <span class="nm">Large Egg Yolks<em>, room temperature</em></span>
+              </li><li>
+                <span class="amt">1½ tsp</span>
+                <span class="nm">Vanilla Extract</span>
+              </li><li>
+                <span class="amt">6 cup</span>
+                <span class="nm">All-purpose Flour<em>, plus more for work surface</em></span>
+              </li><li>
+                <span class="amt">1 tsp</span>
+                <span class="nm">Salt</span>
+              </li><li>
+                <span class="amt">2 stick</span>
+                <span class="nm">Unsalted Butter<em>, room temperature, cut into 1-inch pieces, plus more to grease bowl and loaf pans</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the chocolate filling</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Semisweet Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Dark Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt">2½ tbsp</span>
+                <span class="nm">Ground Cinnamon</span>
+              </li><li>
+                <span class="amt">1 cup</span>
+                <span class="nm">Walnuts</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar in the Raw</span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Turbinado Sugar</span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks)</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the streusel topping</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1⅔ cup</span>
+                <span class="nm">Confectioners’ Sugar</span>
+              </li><li>
+                <span class="amt">1⅓ cup</span>
+                <span class="nm">All-purpose Flour</span>
+              </li><li>
+                <span class="amt">12 tbsp</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks), room temperature</em></span>
+              </li>
+        </ul></aside>
+      </div>
+      <footer class="e-foot">My Jewish Learning</footer></article>
+</section>
+<section class="opt">
+  <div class="opt-bar">
+    <h2>Recipe card</h2>
+    <p>A card for the box: a colour band across the top, the ingredients on a tile, steps as numbered chips.</p>
+    <button data-print="card">Print this one</button>
+  </div>
+  <article class="sheet" id="card">
+      <header class="c-head">
+        <img class="c-photo" src="https://www.myjewishlearning.com/wp-content/uploads/2015/05/My-Mothers-Chocolate-Babka.jpg" alt="Chocolate Babka">
+        <div class="c-band">
+          <h1>Chocolate Babka</h1>
+          <p class="c-meta"><span><b>Prep</b> 1h 55m</span> <i>·</i> <span><b>Cook</b> 35m</span> <i>·</i> <span><b>Serves</b> 3</span> <i>·</i> <span><b>Difficulty</b> medium</span></p>
+        </div>
+      </header>
+      <div class="c-body">
+        <section class="c-method"><h2>Method</h2>
+        
+        <ol class="steps" start="1">
+          <li><span class="n">1</span><p>Pour warm milk into a small bowl. Sprinkle yeast and pinch of sugar over milk, stir lightly; let stand until foamy, about 5 minutes.</p></li><li><span class="n">2</span><p>In a bowl of electric mixer with paddle attachment, mix together ¾ cup sugar, 2 eggs, vanilla and egg yolks. Add yeast mixture and lightly mix to combine.</p></li><li><span class="n">3</span><p>In a bowl combine flour and salt. Add to egg mixture, and beat on low speed until almost all the flour is incorporated, about 30 seconds. Change to the dough hook. Add 2 sticks butter, and beat until flour mixture and butter are completely incorporated, and a smooth, soft dough that’s slightly sticky when squeezed is formed, about 10 minutes.</p></li><li><span class="n">4</span><p>Turn dough out onto a lightly floured surface, and knead a few turns until smooth. Butter a large bowl.</p></li><li><span class="n">5</span><p>Place dough in bowl, and turn to coat. Cover tightly with plastic wrap. Set aside in a warm place to rise until doubled in bulk, about 1 hour.</p></li><li><span class="n">6</span><p>To make the filling: Place chocolate chips, ½ cup sugar. ½ cup raw sugar, walnuts and cinnamon in the bowl of a food processor, process into coarse crumbs.</p></li><li><span class="n">7</span><p>Add the 1 ½ sticks butter and process until well combined; set filling aside.</p></li><li><span class="n">8</span><p>To make the streusel topping: In a large bowl, combine sugar, flour, and butter. Using a fork, stir until fully combined with clumps ranging in size from crumbs to 1 inch.</p></li><li><span class="n">9</span><p>To assemble: Preheat oven to 350°F. Generously butter your 9-by-5-by-2 3/4-inch loaf pan.</p></li><li><span class="n">10</span><p>In a small bowl beat the remaining egg with the 1 Tbsp cream, set bowl aside</p></li><li><span class="n">11</span><p>Punch back the dough, and transfer to a clean surface. Let rest 5 minutes. Cut into three equal pieces. Keep two pieces covered with plastic wrap while working with the remaining piece. On a generously floured surface, roll dough out into a 16-inch square; it should be about 1/8-inch thick.</p></li><li><span class="n">12</span><p>Brush edges with egg wash. Crumble ⅓ of the chocolate filling evenly over dough, leaving a 1/4-inch border. Roll dough up tightly like a jelly roll. Pinch ends together to seal. Now, twist 5 or 6 turns.</p></li><li><span class="n">13</span><p>Fold long roll in ½ and brush top of roll with egg wash. Carefully crumble 2 Tbsp more filling over the roll and twist folded roll a few more times.</p></li><li><span class="n">14</span><p>Place twisted roll into prepared baking pan (it will be a little messy)</p></li><li><span class="n">15</span><p>Brush the top of babka with egg wash. Crumble ⅓ of streusel topping over each loaf. Loosely cover each pan with plastic wrap, and let stand in a warm place 20-30 minutes.</p></li><li><span class="n">16</span><p>Bake babkas, rotating halfway through, until golden, about 35 minutes test for doneness. Toothpick should come out clean of dough when done. Remove from oven and transfer to wire racks until cool. Remove from pans; serve.</p></li>
+        </ol></section>
+        <aside class="c-ing"><h2>Ingredients</h2>
+        <h3 class="ing-section">For the dough</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1½ cup</span>
+                <span class="nm">Whole Milk<em>, approx. 110°F, warm</em></span>
+              </li><li>
+                <span class="amt">2 package</span>
+                <span class="nm">Active Dry Yeast<em>, (0.25 oz)</em></span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">White Granulated Sugar<em>, plus a pinch</em></span>
+              </li><li>
+                <span class="amt">3 piece</span>
+                <span class="nm">Whole Large Eggs<em>, (save 1 egg for egg wash), room temperature</em></span>
+              </li><li>
+                <span class="amt">1 tbsp</span>
+                <span class="nm">Heavy Cream<em>, (you can substitute milk), for egg wash</em></span>
+              </li><li>
+                <span class="amt">2 piece</span>
+                <span class="nm">Large Egg Yolks<em>, room temperature</em></span>
+              </li><li>
+                <span class="amt">1½ tsp</span>
+                <span class="nm">Vanilla Extract</span>
+              </li><li>
+                <span class="amt">6 cup</span>
+                <span class="nm">All-purpose Flour<em>, plus more for work surface</em></span>
+              </li><li>
+                <span class="amt">1 tsp</span>
+                <span class="nm">Salt</span>
+              </li><li>
+                <span class="amt">2 stick</span>
+                <span class="nm">Unsalted Butter<em>, room temperature, cut into 1-inch pieces, plus more to grease bowl and loaf pans</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the chocolate filling</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Semisweet Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Dark Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt">2½ tbsp</span>
+                <span class="nm">Ground Cinnamon</span>
+              </li><li>
+                <span class="amt">1 cup</span>
+                <span class="nm">Walnuts</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar in the Raw</span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Turbinado Sugar</span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks)</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the streusel topping</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1⅔ cup</span>
+                <span class="nm">Confectioners’ Sugar</span>
+              </li><li>
+                <span class="amt">1⅓ cup</span>
+                <span class="nm">All-purpose Flour</span>
+              </li><li>
+                <span class="amt">12 tbsp</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks), room temperature</em></span>
+              </li>
+        </ul></aside>
+      </div>
+      <footer class="c-foot">My Jewish Learning</footer></article>
+</section>
+<section class="opt">
+  <div class="opt-bar">
+    <h2>Blueprint</h2>
+    <p>Technical. A spec strip for the numbers, small caps, quantities aligned in a monospace column.</p>
+    <button data-print="blueprint">Print this one</button>
+  </div>
+  <article class="sheet" id="blueprint">
+      <header class="b-head">
+        <div class="b-title">
+          <h1>Chocolate Babka</h1>
+          <p class="b-desc">Chocolate babka so good it could only be your mom's recipe.</p>
+        </div>
+        <img class="b-photo" src="https://www.myjewishlearning.com/wp-content/uploads/2015/05/My-Mothers-Chocolate-Babka.jpg" alt="Chocolate Babka">
+      </header>
+      <div class="b-spec"><div><dt>Prep</dt><dd>1h 55m</dd></div><div><dt>Cook</dt><dd>35m</dd></div><div><dt>Serves</dt><dd>3</dd></div><div><dt>Difficulty</dt><dd>medium</dd></div></div>
+      <div class="b-body">
+        <section class="b-method"><h2>Procedure</h2>
+        
+        <ol class="steps" start="1">
+          <li><span class="n">1</span><p>Pour warm milk into a small bowl. Sprinkle yeast and pinch of sugar over milk, stir lightly; let stand until foamy, about 5 minutes.</p></li><li><span class="n">2</span><p>In a bowl of electric mixer with paddle attachment, mix together ¾ cup sugar, 2 eggs, vanilla and egg yolks. Add yeast mixture and lightly mix to combine.</p></li><li><span class="n">3</span><p>In a bowl combine flour and salt. Add to egg mixture, and beat on low speed until almost all the flour is incorporated, about 30 seconds. Change to the dough hook. Add 2 sticks butter, and beat until flour mixture and butter are completely incorporated, and a smooth, soft dough that’s slightly sticky when squeezed is formed, about 10 minutes.</p></li><li><span class="n">4</span><p>Turn dough out onto a lightly floured surface, and knead a few turns until smooth. Butter a large bowl.</p></li><li><span class="n">5</span><p>Place dough in bowl, and turn to coat. Cover tightly with plastic wrap. Set aside in a warm place to rise until doubled in bulk, about 1 hour.</p></li><li><span class="n">6</span><p>To make the filling: Place chocolate chips, ½ cup sugar. ½ cup raw sugar, walnuts and cinnamon in the bowl of a food processor, process into coarse crumbs.</p></li><li><span class="n">7</span><p>Add the 1 ½ sticks butter and process until well combined; set filling aside.</p></li><li><span class="n">8</span><p>To make the streusel topping: In a large bowl, combine sugar, flour, and butter. Using a fork, stir until fully combined with clumps ranging in size from crumbs to 1 inch.</p></li><li><span class="n">9</span><p>To assemble: Preheat oven to 350°F. Generously butter your 9-by-5-by-2 3/4-inch loaf pan.</p></li><li><span class="n">10</span><p>In a small bowl beat the remaining egg with the 1 Tbsp cream, set bowl aside</p></li><li><span class="n">11</span><p>Punch back the dough, and transfer to a clean surface. Let rest 5 minutes. Cut into three equal pieces. Keep two pieces covered with plastic wrap while working with the remaining piece. On a generously floured surface, roll dough out into a 16-inch square; it should be about 1/8-inch thick.</p></li><li><span class="n">12</span><p>Brush edges with egg wash. Crumble ⅓ of the chocolate filling evenly over dough, leaving a 1/4-inch border. Roll dough up tightly like a jelly roll. Pinch ends together to seal. Now, twist 5 or 6 turns.</p></li><li><span class="n">13</span><p>Fold long roll in ½ and brush top of roll with egg wash. Carefully crumble 2 Tbsp more filling over the roll and twist folded roll a few more times.</p></li><li><span class="n">14</span><p>Place twisted roll into prepared baking pan (it will be a little messy)</p></li><li><span class="n">15</span><p>Brush the top of babka with egg wash. Crumble ⅓ of streusel topping over each loaf. Loosely cover each pan with plastic wrap, and let stand in a warm place 20-30 minutes.</p></li><li><span class="n">16</span><p>Bake babkas, rotating halfway through, until golden, about 35 minutes test for doneness. Toothpick should come out clean of dough when done. Remove from oven and transfer to wire racks until cool. Remove from pans; serve.</p></li>
+        </ol></section>
+        <aside class="b-ing"><h2>Components</h2>
+        <h3 class="ing-section">For the dough</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1½ cup</span>
+                <span class="nm">Whole Milk<em>, approx. 110°F, warm</em></span>
+              </li><li>
+                <span class="amt">2 package</span>
+                <span class="nm">Active Dry Yeast<em>, (0.25 oz)</em></span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">White Granulated Sugar<em>, plus a pinch</em></span>
+              </li><li>
+                <span class="amt">3 piece</span>
+                <span class="nm">Whole Large Eggs<em>, (save 1 egg for egg wash), room temperature</em></span>
+              </li><li>
+                <span class="amt">1 tbsp</span>
+                <span class="nm">Heavy Cream<em>, (you can substitute milk), for egg wash</em></span>
+              </li><li>
+                <span class="amt">2 piece</span>
+                <span class="nm">Large Egg Yolks<em>, room temperature</em></span>
+              </li><li>
+                <span class="amt">1½ tsp</span>
+                <span class="nm">Vanilla Extract</span>
+              </li><li>
+                <span class="amt">6 cup</span>
+                <span class="nm">All-purpose Flour<em>, plus more for work surface</em></span>
+              </li><li>
+                <span class="amt">1 tsp</span>
+                <span class="nm">Salt</span>
+              </li><li>
+                <span class="amt">2 stick</span>
+                <span class="nm">Unsalted Butter<em>, room temperature, cut into 1-inch pieces, plus more to grease bowl and loaf pans</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the chocolate filling</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Semisweet Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Dark Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt">2½ tbsp</span>
+                <span class="nm">Ground Cinnamon</span>
+              </li><li>
+                <span class="amt">1 cup</span>
+                <span class="nm">Walnuts</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar in the Raw</span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Turbinado Sugar</span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks)</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the streusel topping</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1⅔ cup</span>
+                <span class="nm">Confectioners’ Sugar</span>
+              </li><li>
+                <span class="amt">1⅓ cup</span>
+                <span class="nm">All-purpose Flour</span>
+              </li><li>
+                <span class="amt">12 tbsp</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks), room temperature</em></span>
+              </li>
+        </ul></aside>
+      </div>
+      <footer class="b-foot">My Jewish Learning</footer></article>
+</section>
+<section class="opt">
+  <div class="opt-bar">
+    <h2>Kitchen</h2>
+    <p>Built to be read at arm’s length with wet hands: large type, checkboxes, a photograph kept small.</p>
+    <button data-print="kitchen">Print this one</button>
+  </div>
+  <article class="sheet" id="kitchen">
+      <header class="k-head">
+        <img class="k-photo" src="https://www.myjewishlearning.com/wp-content/uploads/2015/05/My-Mothers-Chocolate-Babka.jpg" alt="Chocolate Babka">
+        <div class="k-title">
+          <h1>Chocolate Babka</h1>
+          <p class="k-meta"><span><b>Prep</b> 1h 55m</span> <i>·</i> <span><b>Cook</b> 35m</span> <i>·</i> <span><b>Serves</b> 3</span> <i>·</i> <span><b>Difficulty</b> medium</span></p>
+        </div>
+      </header>
+      <div class="k-body">
+        <section class="k-method"><h2>Method</h2>
+        
+        <ol class="steps" start="1">
+          <li><span class="n">1</span><p>Pour warm milk into a small bowl. Sprinkle yeast and pinch of sugar over milk, stir lightly; let stand until foamy, about 5 minutes.</p></li><li><span class="n">2</span><p>In a bowl of electric mixer with paddle attachment, mix together ¾ cup sugar, 2 eggs, vanilla and egg yolks. Add yeast mixture and lightly mix to combine.</p></li><li><span class="n">3</span><p>In a bowl combine flour and salt. Add to egg mixture, and beat on low speed until almost all the flour is incorporated, about 30 seconds. Change to the dough hook. Add 2 sticks butter, and beat until flour mixture and butter are completely incorporated, and a smooth, soft dough that’s slightly sticky when squeezed is formed, about 10 minutes.</p></li><li><span class="n">4</span><p>Turn dough out onto a lightly floured surface, and knead a few turns until smooth. Butter a large bowl.</p></li><li><span class="n">5</span><p>Place dough in bowl, and turn to coat. Cover tightly with plastic wrap. Set aside in a warm place to rise until doubled in bulk, about 1 hour.</p></li><li><span class="n">6</span><p>To make the filling: Place chocolate chips, ½ cup sugar. ½ cup raw sugar, walnuts and cinnamon in the bowl of a food processor, process into coarse crumbs.</p></li><li><span class="n">7</span><p>Add the 1 ½ sticks butter and process until well combined; set filling aside.</p></li><li><span class="n">8</span><p>To make the streusel topping: In a large bowl, combine sugar, flour, and butter. Using a fork, stir until fully combined with clumps ranging in size from crumbs to 1 inch.</p></li><li><span class="n">9</span><p>To assemble: Preheat oven to 350°F. Generously butter your 9-by-5-by-2 3/4-inch loaf pan.</p></li><li><span class="n">10</span><p>In a small bowl beat the remaining egg with the 1 Tbsp cream, set bowl aside</p></li><li><span class="n">11</span><p>Punch back the dough, and transfer to a clean surface. Let rest 5 minutes. Cut into three equal pieces. Keep two pieces covered with plastic wrap while working with the remaining piece. On a generously floured surface, roll dough out into a 16-inch square; it should be about 1/8-inch thick.</p></li><li><span class="n">12</span><p>Brush edges with egg wash. Crumble ⅓ of the chocolate filling evenly over dough, leaving a 1/4-inch border. Roll dough up tightly like a jelly roll. Pinch ends together to seal. Now, twist 5 or 6 turns.</p></li><li><span class="n">13</span><p>Fold long roll in ½ and brush top of roll with egg wash. Carefully crumble 2 Tbsp more filling over the roll and twist folded roll a few more times.</p></li><li><span class="n">14</span><p>Place twisted roll into prepared baking pan (it will be a little messy)</p></li><li><span class="n">15</span><p>Brush the top of babka with egg wash. Crumble ⅓ of streusel topping over each loaf. Loosely cover each pan with plastic wrap, and let stand in a warm place 20-30 minutes.</p></li><li><span class="n">16</span><p>Bake babkas, rotating halfway through, until golden, about 35 minutes test for doneness. Toothpick should come out clean of dough when done. Remove from oven and transfer to wire racks until cool. Remove from pans; serve.</p></li>
+        </ol></section>
+        <aside class="k-ing"><h2>Ingredients</h2>
+        <h3 class="ing-section">For the dough</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1½ cup</span>
+                <span class="nm">Whole Milk<em>, approx. 110°F, warm</em></span>
+              </li><li>
+                <span class="amt">2 package</span>
+                <span class="nm">Active Dry Yeast<em>, (0.25 oz)</em></span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">White Granulated Sugar<em>, plus a pinch</em></span>
+              </li><li>
+                <span class="amt">3 piece</span>
+                <span class="nm">Whole Large Eggs<em>, (save 1 egg for egg wash), room temperature</em></span>
+              </li><li>
+                <span class="amt">1 tbsp</span>
+                <span class="nm">Heavy Cream<em>, (you can substitute milk), for egg wash</em></span>
+              </li><li>
+                <span class="amt">2 piece</span>
+                <span class="nm">Large Egg Yolks<em>, room temperature</em></span>
+              </li><li>
+                <span class="amt">1½ tsp</span>
+                <span class="nm">Vanilla Extract</span>
+              </li><li>
+                <span class="amt">6 cup</span>
+                <span class="nm">All-purpose Flour<em>, plus more for work surface</em></span>
+              </li><li>
+                <span class="amt">1 tsp</span>
+                <span class="nm">Salt</span>
+              </li><li>
+                <span class="amt">2 stick</span>
+                <span class="nm">Unsalted Butter<em>, room temperature, cut into 1-inch pieces, plus more to grease bowl and loaf pans</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the chocolate filling</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Semisweet Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">24 oz</span>
+                <span class="nm">Dark Chocolate Chips<em>, (2 bags)</em></span>
+              </li><li>
+                <span class="amt">2½ tbsp</span>
+                <span class="nm">Ground Cinnamon</span>
+              </li><li>
+                <span class="amt">1 cup</span>
+                <span class="nm">Walnuts</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Sugar in the Raw</span>
+              </li><li>
+                <span class="amt"></span>
+                <span class="nm">---OR---</span>
+              </li><li>
+                <span class="amt">½ cup</span>
+                <span class="nm">Turbinado Sugar</span>
+              </li><li>
+                <span class="amt">¾ cup</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks)</em></span>
+              </li>
+        </ul>
+        <h3 class="ing-section">For the streusel topping</h3>
+        <ul class="ing-list">
+          <li>
+                <span class="amt">1⅔ cup</span>
+                <span class="nm">Confectioners’ Sugar</span>
+              </li><li>
+                <span class="amt">1⅓ cup</span>
+                <span class="nm">All-purpose Flour</span>
+              </li><li>
+                <span class="amt">12 tbsp</span>
+                <span class="nm">Unsalted Butter<em>, (1.5 sticks), room temperature</em></span>
+              </li>
+        </ul></aside>
+      </div>
+      <footer class="k-foot">My Jewish Learning</footer></article>
+</section>
+<script>
+/* ?only=<id> shows and prints one style by itself — handy for Cmd+P, and it is
+   how the PDFs get rendered without a human choosing from the list. */
+const only = new URLSearchParams(location.search).get('only');
+if (only && document.getElementById(only)) {
+  document.getElementById(only).classList.add('print-me');
+  document.body.classList.add('printing', 'only');
+  document.querySelectorAll('.opt').forEach((o) => {
+    if (!o.querySelector('.print-me')) o.remove();
+  });
+  document.querySelector('.page-head')?.remove();
+  document.querySelector('.opt-bar')?.remove();
+}
+document.querySelectorAll('[data-print]').forEach((b) => {
+  b.addEventListener('click', () => {
+    const sheet = document.getElementById(b.dataset.print);
+    document.querySelectorAll('.sheet').forEach((s) => s.classList.remove('print-me'));
+    sheet.classList.add('print-me');
+    document.body.classList.add('printing');
+    window.print();
+    setTimeout(() => document.body.classList.remove('printing'), 500);
+  });
+});</script>
+</body>
+</html>

@@ -48,7 +48,8 @@ export default function Navigation() {
 
   // The invitation is sent to people who have no account here and no reason to
   // see the cookbook's navigation. It is one page, and this is the whole of it.
-  if (pathname.startsWith('/e/')) return null;
+  // A shared recipe is the same: one page, and it has to print clean.
+  if (pathname.startsWith('/e/') || pathname.startsWith('/r/')) return null;
 
   const focusSearch = () => {
     // Jump to the recipes page and focus its search field.
