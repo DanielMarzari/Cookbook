@@ -73,6 +73,31 @@ export function convertUnitToGrams(quantity: number, unit: string): number | nul
 }
 
 /**
+ * Scale a measurement for a half batch or a double one. Metric amounts step
+ * into whichever unit keeps the number readable — a quarter of 2 kg is 500 g,
+ * not 0.5 kg — because that is the number a cook actually weighs out. Counts
+ * and imperial measures are left to the fraction formatter.
+ */
+export function scaleMeasure(
+  quantity: number,
+  unit: string,
+  factor: number
+): { quantity: number; unit: string } {
+  const q = quantity * factor;
+  if (factor === 1 || q <= 0) return { quantity: q, unit };
+  const u = norm(unit);
+  if (q < 1) {
+    if (u in TO_GRAMS && TO_GRAMS[u] === 1000) return { quantity: q * 1000, unit: 'g' };
+    if (u in TO_ML && TO_ML[u] === 1000) return { quantity: q * 1000, unit: 'ml' };
+  }
+  if (q >= 1000) {
+    if (u in TO_GRAMS && TO_GRAMS[u] === 1) return { quantity: q / 1000, unit: 'kg' };
+    if (u in TO_ML && TO_ML[u] === 1) return { quantity: q / 1000, unit: 'l' };
+  }
+  return { quantity: q, unit };
+}
+
+/**
  * Convert a measurement into the requested unit system for display. Weight and
  * volume units are converted and re-expressed in a sensibly-sized unit; count
  * units (piece, clove, …) and system 'original' are returned unchanged.

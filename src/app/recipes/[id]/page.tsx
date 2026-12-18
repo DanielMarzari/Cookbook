@@ -9,8 +9,8 @@ import { toast } from '@/lib/toast';
 import { Recipe, RecipeIngredient, Ingredient, NutritionInfo } from '@/lib/types';
 import { ArrowLeft, Heart, Check } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { formatTime, titleCaseIngredient, labelFromTitle } from '@/lib/utils';
-import { convertUnitToGrams, convertMeasure, formatQuantity, type UnitSystem } from '@/lib/units';
+import { formatTime, titleCaseIngredient, labelFromTitle, toFraction } from '@/lib/utils';
+import { convertUnitToGrams, convertMeasure, formatQuantity, scaleMeasure, type UnitSystem } from '@/lib/units';
 import { framingStyle } from '@/lib/image';
 import CookLogSection from '@/components/CookLogSection';
 import ShareRecipe from '@/components/ShareRecipe';
@@ -26,6 +26,17 @@ interface NutritionCalculation {
   matchedCount: number;
   totalCount: number;
 }
+
+// Batch sizes a cook actually asks for. A quarter batch is as ordinary a
+// request as a double one, and neither is worth doing by hand at the counter.
+const SCALES: { value: number; label: string }[] = [
+  { value: 0.25, label: '¼' },
+  { value: 0.5, label: '½' },
+  { value: 1, label: '1' },
+  { value: 1.5, label: '1½' },
+  { value: 2, label: '2' },
+  { value: 3, label: '3' },
+];
 
 // Match a recipe ingredient to a library ingredient: prefer the explicit
 // ingredient_id link, then fall back to a case-insensitive name/alias match.
@@ -114,6 +125,9 @@ export default function RecipeDetailPage() {
   const [addingToGrocery, setAddingToGrocery] = useState(false);
   const [allIngredients, setAllIngredients] = useState<Ingredient[]>([]);
   const [photos, setPhotos] = useState<RecipePhoto[]>([]);
+  // How much of the recipe is being made. Display only — the stored amounts
+  // never change, so scaling cannot damage the recipe itself.
+  const [scale, setScale] = useState(1);
 
   useEffect(() => {
     const fetchRecipe = async () => {
@@ -256,7 +270,9 @@ export default function RecipeDetailPage() {
             recipe_id: shownId,
             ingredient_id: match?.id || undefined,
             name: titleCaseIngredient(ing.name),
-            quantity: ing.quantity || 1,
+            // A double batch shops for a double batch. A line with no amount
+            // ("salt, to taste") has nothing to scale, so it stays at one.
+            quantity: ing.quantity ? Math.round(ing.quantity * scale * 100) / 100 : 1,
             unit: ing.unit || '',
             category: match?.category || 'Other',
             checked: false,
@@ -470,6 +486,21 @@ export default function RecipeDetailPage() {
   const lineKey = (i: { name: string; section?: string | null }) =>
     `${(i.section || '').toLowerCase()}|${i.name.toLowerCase()}`;
 
+  // What the scaled batch comes to, shown only when it differs from the recipe
+  // as written. Servings first; a recipe that counts its yield instead — a
+  // dozen rolls — gets that scaled.
+  const scaledBatch =
+    scale === 1
+      ? null
+      : [
+          shown.servings ? `serves ${toFraction(shown.servings * scale)}` : null,
+          shown.yield_quantity
+            ? `makes ${formatQuantity(shown.yield_quantity * scale, shown.yield_unit || '')}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join('  ·  ') || null;
+
   const metaParts = [
     shown.total_time_minutes ? formatTime(shown.total_time_minutes) : null,
     shown.servings ? `serves ${shown.servings}` : null,
@@ -584,6 +615,33 @@ export default function RecipeDetailPage() {
               </div>
             </div>
             <VariationChips recipeId={id} activeId={shownId} onChange={setVersion} />
+            {/* Batch size. It sits above the amounts it changes, reads like the
+                unit switch above it, and states what the new batch makes so the
+                arithmetic you didn't have to do can still be checked. */}
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 border-b border-border">
+              <div className="flex items-baseline gap-3 text-[12.5px]">
+                <span className="text-text-secondary">Scale</span>
+                {SCALES.map((s) => (
+                  <button
+                    key={s.value}
+                    onClick={() => setScale(s.value)}
+                    aria-pressed={scale === s.value}
+                    className={`transition-colors cursor-pointer ${
+                      scale === s.value
+                        ? 'text-text underline underline-offset-4 decoration-1'
+                        : 'text-text-secondary hover:text-text'
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              {scaledBatch && (
+                <span className="text-[12px] text-text-secondary lowercase whitespace-nowrap">
+                  {scaledBatch}
+                </span>
+              )}
+            </div>
             <div>
               {shownIngredients.map((ing, idx) => {
                 if (ing.name === '---OR---') {
@@ -596,7 +654,8 @@ export default function RecipeDetailPage() {
                 // A section heading is printed the first time its section appears.
                 const section = ing.section || null;
                 const startsSection = section && section !== (shownIngredients[idx - 1]?.section || null);
-                const converted = convertMeasure(ing.quantity, ing.unit, unitSystem);
+                const batch = scaleMeasure(ing.quantity, ing.unit, scale);
+                const converted = convertMeasure(batch.quantity, batch.unit, unitSystem);
                 const measure = ing.quantity > 0 ? formatQuantity(converted.quantity, converted.unit) : '';
                 const checked = checkedIngredients.has(idx);
                 // An ingredient that is itself a recipe links through to it rather
@@ -617,7 +676,10 @@ export default function RecipeDetailPage() {
                         </span>
                         {ing.quantity > 0 && (
                           <span className="text-[14px] tabular-nums whitespace-nowrap text-text-secondary">
-                            {formatQuantity(ing.quantity, ing.unit)}
+                            {(() => {
+                              const b = scaleMeasure(ing.quantity, ing.unit, scale);
+                              return formatQuantity(b.quantity, b.unit);
+                            })()}
                           </span>
                         )}
                       </Link>
@@ -682,7 +744,12 @@ export default function RecipeDetailPage() {
         {shownSteps.length > 0 && (
           <div>
             <h2 className="text-[12.5px] text-text-secondary border-b border-text pb-2.5">
-              Method <span className="text-text-secondary/70">— tap a step to check it off</span>
+              Method{' '}
+              <span className="text-text-secondary/70">
+                {scale === 1
+                  ? '— tap a step to check it off'
+                  : '— amounts written into the steps are not scaled'}
+              </span>
             </h2>
             <div>
               {shownSteps.map((instruction, sIdx) => {
