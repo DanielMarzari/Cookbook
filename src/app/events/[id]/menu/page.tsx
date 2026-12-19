@@ -24,6 +24,7 @@ export default async function MenuPage({ params }: { params: Promise<{ id: strin
       courses={toCourses(dishesFor(id))}
       initialStyle={event.style}
       initialStock={event.stock}
+      initialShowDate={Boolean(event.show_date)}
     />
   );
 }

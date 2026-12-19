@@ -1,3 +1,5 @@
+import type { DishShapeId } from './shapes';
+
 /**
  * A dinner: the card the guest reads, and the answers that come back.
  *
@@ -14,11 +16,24 @@ export const DIET_TAGS = [
 ] as const;
 export type DietTag = (typeof DIET_TAGS)[number];
 
+export type { DishShapeId };
+
 /** How each tag prints on the card, where it prints at all. */
 export const DIET_MARK: Partial<Record<DietTag, string>> = {
   dairy: 'D', gluten: 'G', nuts: 'N', peanut: 'P',
   sesame: 'S', egg: 'E', shellfish: 'SF', alcohol: 'A',
 };
+
+/** The same tags written out, for the line at the foot of the card. */
+export const DIET_MARK_LABEL: Partial<Record<DietTag, string>> = {
+  dairy: 'dairy', gluten: 'gluten', nuts: 'tree nuts', peanut: 'peanut',
+  sesame: 'sesame', egg: 'egg', shellfish: 'shellfish', alcohol: 'alcohol',
+};
+
+/** Only the tags that print. A tag with no mark has never appeared on a card
+ *  and must not start appearing in the foot line either — collapsing marks is
+ *  a typographic move, not a disclosure. */
+export const MARKED_TAGS: DietTag[] = DIET_TAGS.filter((t) => DIET_MARK[t]);
 
 /**
  * The chips a guest actually taps.
@@ -86,6 +101,7 @@ export interface EventDish {
   subtitle: string | null;
   contains: DietTag[];
   is_choice: boolean;
+  shape: DishShapeId | null;
 }
 
 export interface EventGuest {
@@ -120,6 +136,7 @@ export interface DinnerEvent {
   allow_plus_ones: number | boolean;
   ask_dietary: number | boolean;
   seating: number | boolean;
+  show_date: number | boolean;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -236,10 +253,31 @@ export function coverageSummary(courses: EventCourse[], rows: Coverage[]): strin
   return `${who} ${where}.${tail}`;
 }
 
-/** The marks printed after a dish name, e.g. "D G N". */
-export function marksFor(dish: EventDish): string {
+/** The marks printed after a dish name, e.g. "D G N".
+ *
+ *  `except` drops the tags that every dish on the card shares — see
+ *  universalTags. */
+export function marksFor(dish: EventDish, except?: Set<DietTag>): string {
   return dish.contains
+    .filter((t) => !except?.has(t))
     .map((t) => DIET_MARK[t])
     .filter(Boolean)
     .join(' ');
+}
+
+/**
+ * The tags carried by every dish on the card.
+ *
+ * Seven baklava that are each nuts, gluten and dairy print "N G D" seven times
+ * and tell the reader nothing they couldn't get from one line at the foot —
+ * while burying the dish names under marks. So a tag the whole card shares is
+ * said once, at the bottom, and the names come back.
+ *
+ * Needs two dishes to mean anything: with one, "everything contains" is just
+ * that dish's own marks moved down the page. Only ever covers tags that would
+ * have printed anyway, so nothing is newly disclosed and nothing is hidden.
+ */
+export function universalTags(dishes: EventDish[]): Set<DietTag> {
+  if (dishes.length < 2) return new Set();
+  return new Set(MARKED_TAGS.filter((t) => dishes.every((d) => d.contains.includes(t))));
 }

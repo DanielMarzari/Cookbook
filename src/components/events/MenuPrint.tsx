@@ -22,6 +22,7 @@ export default function MenuPrint({
   courses,
   initialStyle,
   initialStock,
+  initialShowDate,
 }: {
   eventId: string;
   title: string;
@@ -29,9 +30,15 @@ export default function MenuPrint({
   courses: EventCourse[];
   initialStyle: string;
   initialStock: string;
+  initialShowDate: boolean;
 }) {
   const [styleId, setStyleId] = useState(initialStyle);
   const [stockId, setStockId] = useState(initialStock);
+  // Whether the card carries a date. A box of pastry has no sitting, so this
+  // belongs with style and paper — it is how the card prints, not a fact about
+  // the night. The day stays stored either way, and the invitation page, where
+  // a missing date would be a broken invitation, is not affected.
+  const [showDate, setShowDate] = useState(initialShowDate);
   const [copies, setCopies] = useState(1);
   const [saved, setSaved] = useState(false);
 
@@ -39,13 +46,13 @@ export default function MenuPrint({
     await fetch(`/api/events/${eventId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ style: styleId, stock: stockId }),
+      body: JSON.stringify({ style: styleId, stock: stockId, show_date: showDate ? 1 : 0 }),
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2200);
   }
 
-  const dateline = formatDateLong(date);
+  const dateline = showDate ? formatDateLong(date) : undefined;
 
   return (
     <div className="max-w-6xl mx-auto px-4 md:px-8 pb-24">
@@ -119,6 +126,16 @@ export default function MenuPrint({
                   </button>
                 ))}
               </div>
+            </section>
+
+            <section className="mt-10">
+              <h2 className="text-[11px] uppercase tracking-[0.13em] text-text-secondary border-b border-text pb-2 m-0">
+                The dateline
+              </h2>
+              <label className="flex items-center gap-2.5 text-[13px] mt-4 cursor-pointer w-fit">
+                <input type="checkbox" checked={showDate} onChange={(e) => setShowDate(e.target.checked)} />
+                Print {formatDateLong(date)} under the title
+              </label>
             </section>
 
             <section className="mt-10">

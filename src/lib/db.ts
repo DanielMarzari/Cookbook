@@ -151,6 +151,11 @@ export function getDb(): Database.Database {
     ensureColumn(db, 'events', 'allow_plus_ones', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(db, 'events', 'ask_dietary', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(db, 'events', 'seating', 'INTEGER NOT NULL DEFAULT 0');
+    // A card that isn't for a night out doesn't want a date on it — a box of
+    // baklava has no sitting. The day is still stored (the dinners list sorts
+    // by it); this only says whether it prints.
+    ensureColumn(db, 'events', 'show_date', 'INTEGER NOT NULL DEFAULT 1');
+    ensureColumn(db, 'event_dishes', 'shape', 'TEXT');
     // The want-to-try board.
     db.exec(IDEAS_SCHEMA_SQL);
     // Add columns introduced after a table already existed. CREATE TABLE

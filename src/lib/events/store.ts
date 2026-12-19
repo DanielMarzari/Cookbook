@@ -2,12 +2,17 @@ import { randomUUID } from 'crypto';
 import { getDb } from '@/lib/db';
 import type { DinnerEvent, EventDish, EventGuest, DietTag } from './types';
 import { DIET_TAGS } from './types';
+import { isDishShape } from './shapes';
 import { tagsForIngredients } from './diet';
 import { DEFAULT_STYLE, DEFAULT_STOCK, MENU_STYLES, MENU_STOCKS } from './styles';
 
 /* ── rows in, typed values out ─────────────────────────────── */
 
-type DishRow = Omit<EventDish, 'contains' | 'is_choice'> & { contains: string | null; is_choice: number };
+type DishRow = Omit<EventDish, 'contains' | 'is_choice' | 'shape'> & {
+  contains: string | null;
+  is_choice: number;
+  shape: string | null;
+};
 type GuestRow = Omit<EventGuest, 'avoids'> & { avoids: string | null };
 
 /** A malformed JSON column shouldn't take the page down — degrade to empty. */
@@ -26,6 +31,8 @@ function hydrateDish(r: DishRow): EventDish {
     ...r,
     contains: parseList(r.contains).filter((t): t is DietTag => (DIET_TAGS as readonly string[]).includes(t)),
     is_choice: Boolean(r.is_choice),
+    // An id this build doesn't know about prints nothing rather than a hole.
+    shape: isDishShape(r.shape) ? r.shape : null,
   };
 }
 
@@ -100,6 +107,7 @@ export interface EventInput {
   allow_plus_ones?: boolean | number;
   ask_dietary?: boolean | number;
   seating?: boolean | number;
+  show_date?: boolean | number;
 }
 
 const STYLE_IDS = new Set(MENU_STYLES.map((s) => s.id));
@@ -173,6 +181,7 @@ export function updateEvent(id: string, input: EventInput): DinnerEvent | undefi
   if (input.allow_plus_ones !== undefined) put('allow_plus_ones', input.allow_plus_ones ? 1 : 0);
   if (input.ask_dietary !== undefined) put('ask_dietary', input.ask_dietary ? 1 : 0);
   if (input.seating !== undefined) put('seating', input.seating ? 1 : 0);
+  if (input.show_date !== undefined) put('show_date', input.show_date ? 1 : 0);
 
   if (sets.length === 0) return existing;
   getDb().prepare(`UPDATE events SET ${sets.join(', ')}, updated_at = @now WHERE id = @id`).run(params);
@@ -200,6 +209,7 @@ export interface DishInput {
   subtitle?: string | null;
   contains?: string[];
   is_choice?: boolean;
+  shape?: string | null;
 }
 
 /**
@@ -215,9 +225,9 @@ export function setDishes(eventId: string, dishes: DishInput[]): EventDish[] {
     db.prepare('DELETE FROM event_dishes WHERE event_id = ?').run(eventId);
     const ins = db.prepare(
       `INSERT INTO event_dishes (id, event_id, course_index, course_name, order_index,
-         recipe_id, title, subtitle, contains, is_choice)
+         recipe_id, title, subtitle, contains, is_choice, shape)
        VALUES (@id, @event_id, @course_index, @course_name, @order_index,
-         @recipe_id, @title, @subtitle, @contains, @is_choice)`,
+         @recipe_id, @title, @subtitle, @contains, @is_choice, @shape)`,
     );
     // A dish typed as one of your recipes should know which one, branches
     // included — the rose cardamom on the card is that recipe, not its base.
@@ -258,6 +268,7 @@ export function setDishes(eventId: string, dishes: DishInput[]): EventDish[] {
         subtitle: d.subtitle ?? null,
         contains: contains.length ? JSON.stringify(contains) : null,
         is_choice: d.is_choice ? 1 : 0,
+        shape: isDishShape(d.shape) ? d.shape : null,
       });
     });
   })();

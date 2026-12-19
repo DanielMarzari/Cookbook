@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS events (
   ask_dietary     INTEGER NOT NULL DEFAULT 1,
   -- There is a seating chart, so the name they give is the name on the card.
   seating         INTEGER NOT NULL DEFAULT 0,
+  -- Whether the printed card carries the date. The day is always stored — the
+  -- dinners list sorts by it — so this governs printing, not the record.
+  show_date       INTEGER NOT NULL DEFAULT 1,
   created_at  TEXT,
   updated_at  TEXT
 );
@@ -61,7 +64,11 @@ CREATE TABLE IF NOT EXISTS event_dishes (
   contains      TEXT,
   -- Set on every dish of a course the guest chooses between, so a course that
   -- simply has two plates on it is never mistaken for a decision.
-  is_choice     INTEGER NOT NULL DEFAULT 0
+  is_choice     INTEGER NOT NULL DEFAULT 0,
+  -- How the thing is cut or folded — one of the ids in events/shapes.ts, or
+  -- null. Printed as a glyph beside the name, with a key at the foot, so a box
+  -- of twelve near-identical pastries can be told apart.
+  shape         TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_event_dishes_event ON event_dishes(event_id, course_index, order_index);
 

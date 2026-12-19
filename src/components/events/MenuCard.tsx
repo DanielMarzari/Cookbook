@@ -1,6 +1,14 @@
 import type { EventCourse, EventDish } from '@/lib/events/types';
-import { marksFor } from '@/lib/events/types';
+import { DIET_MARK_LABEL, marksFor, universalTags } from '@/lib/events/types';
 import { styleById, stockById } from '@/lib/events/styles';
+import { shapesUsed } from '@/lib/events/shapes';
+import DishShape from './DishShape';
+
+/** "tree nuts, gluten and dairy" — a list a person would read aloud. */
+function sentenceList(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? '';
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+}
 
 /**
  * The printed card — one component, every identity.
@@ -60,8 +68,18 @@ export default function MenuCard({
       ? { backgroundImage: 'repeating-linear-gradient(90deg, rgba(0,0,0,.022) 0 1px, transparent 1px 4px)' }
       : undefined;
 
+  const allDishes = courses.flatMap((c) => c.dishes);
+  // Tags the whole card shares are stated once at the foot instead of after
+  // every name. The strike-through for a guest who can't eat something reads
+  // the dish's own tags, not these marks, so it is unaffected.
+  const shared = universalTags(allDishes);
+  const sharedLine = shared.size
+    ? sentenceList([...shared].map((t) => DIET_MARK_LABEL[t]!).filter(Boolean))
+    : '';
+
   const usedMarks = new Set<string>();
-  courses.forEach((c) => c.dishes.forEach((d) => marksFor(d).split(' ').filter(Boolean).forEach((m) => usedMarks.add(m))));
+  allDishes.forEach((d) => marksFor(d, shared).split(' ').filter(Boolean).forEach((m) => usedMarks.add(m)));
+  const usedShapes = shapesUsed(allDishes.map((d) => d.shape));
 
   return (
     <div
@@ -135,10 +153,18 @@ export default function MenuCard({
                     : {}),
                 }}
               >
+                {/* 17px, not 12. The artwork sits inside a 24-unit frame, so
+                    its optical size is well under the box — and below about
+                    16px the spiral's coils and the onion's ridges close up into
+                    a grey dot. A lighter stroke keeps it from shouting over a
+                    15px dish name. */}
+                {dish.shape && (
+                  <DishShape shape={dish.shape} size={17} weight={0.9} style={{ marginRight: 5, verticalAlign: '-0.12em' }} />
+                )}
                 {dish.title}
-                {marksFor(dish) && (
+                {marksFor(dish, shared) && (
                   <span style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--faint)', verticalAlign: 'super', marginLeft: 3, fontStyle: 'normal' }}>
-                    {marksFor(dish)}
+                    {marksFor(dish, shared)}
                   </span>
                 )}
                 {dish.subtitle && (
@@ -157,13 +183,30 @@ export default function MenuCard({
         </div>
       ))}
 
-      {showKey && usedMarks.size > 0 && (
+      {showKey && (usedShapes.length > 0 || sharedLine || usedMarks.size > 0) && (
         <div
           style={{
             marginTop: 22, paddingTop: 11, borderTop: `1px solid ${stock.edge}`,
             fontSize: 8.5, letterSpacing: '0.08em', color: 'var(--faint)', textAlign: 'left', lineHeight: 1.75,
           }}
         >
+          {/* What each glyph is. Without it a box of near-identical pastries
+              is a guessing game, which is the whole reason the shapes print. */}
+          {usedShapes.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 10px', alignItems: 'center', marginBottom: sharedLine || usedMarks.size ? 5 : 0 }}>
+              {usedShapes.map((s) => (
+                <span key={s.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <DishShape shape={s.id} size={14} weight={0.9} />
+                  {s.name.toUpperCase()}
+                </span>
+              ))}
+            </div>
+          )}
+          {sharedLine && (
+            <div style={{ marginBottom: usedMarks.size ? 5 : 0 }}>
+              EVERYTHING HERE CONTAINS {sharedLine.toUpperCase()}
+            </div>
+          )}
           {/* Only the marks this card actually uses — a key explaining symbols
               that appear nowhere is noise on a small card. */}
           {[

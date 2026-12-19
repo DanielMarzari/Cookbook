@@ -8,6 +8,8 @@ import {
   DIET_CHIPS, DIET_TAGS, COURSE_SETS, coverage, coverageSummary, toCourses,
 } from '@/lib/events/types';
 import type { DietTag, DinnerEvent, EventDish, EventGuest } from '@/lib/events/types';
+import { DISH_SHAPES, type DishShapeId } from '@/lib/events/shapes';
+import DishShape from './DishShape';
 import { formatDateLong } from '@/lib/events/format';
 
 type DraftDish = {
@@ -18,6 +20,7 @@ type DraftDish = {
   subtitle: string;
   contains: DietTag[];
   is_choice: boolean;
+  shape: DishShapeId | null;
 };
 
 let seq = 0;
@@ -32,6 +35,7 @@ function toDraft(dishes: EventDish[]): DraftDish[] {
     subtitle: d.subtitle ?? '',
     contains: d.contains,
     is_choice: d.is_choice,
+    shape: d.shape,
   }));
 }
 
@@ -99,7 +103,7 @@ export default function EventEditor({
           id: d.key, event_id: event.id, course_index: d.course_index,
           course_name: d.course_name, order_index: i, recipe_id: null,
           title: d.title || 'Untitled', subtitle: d.subtitle || null,
-          contains: d.contains, is_choice: d.is_choice,
+          contains: d.contains, is_choice: d.is_choice, shape: d.shape,
         })),
       ),
     [dishes, event.id],
@@ -142,6 +146,7 @@ export default function EventEditor({
             subtitle: d.subtitle || null,
             contains: d.contains,
             is_choice: d.is_choice,
+            shape: d.shape,
           })),
         }),
       });
@@ -160,7 +165,7 @@ export default function EventEditor({
   function addDish(courseIndex: number, courseName = '') {
     setDishes((ds) => [
       ...ds,
-      { key: newKey(), course_index: courseIndex, course_name: courseName, title: '', subtitle: '', contains: [], is_choice: false },
+      { key: newKey(), course_index: courseIndex, course_name: courseName, title: '', subtitle: '', contains: [], is_choice: false, shape: null },
     ]);
   }
 
@@ -650,6 +655,9 @@ function DishRow({ dish, onChange, onRemove }: {
           className="flex-1 bg-transparent border-b border-border focus:border-text outline-none text-[14px] py-1.5
                      placeholder:text-border transition-colors"
         />
+        {/* The chosen shape, visible without opening anything — the point of
+            a shape is telling one near-identical pastry from the next. */}
+        {dish.shape && <DishShape shape={dish.shape} size={15} className="text-text" />}
         <button onClick={() => setOpen((o) => !o)}
                 className="text-[11px] text-text-secondary hover:text-text whitespace-nowrap">
           {dish.contains.length ? dish.contains.length + ' tags' : 'tags'}
@@ -664,7 +672,28 @@ function DishRow({ dish, onChange, onRemove }: {
                    text-text-secondary placeholder:text-border transition-colors"
       />
       {open && (
-        <div className="flex flex-wrap gap-1.5 pt-1">
+        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          <span className="text-[10.5px] text-text-secondary mr-1">Shape</span>
+          {DISH_SHAPES.map((s) => {
+            const on = dish.shape === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={on}
+                aria-label={s.name}
+                title={s.name}
+                onClick={() => onChange({ shape: on ? null : s.id })}
+                className={`p-1.5 border transition-colors ${
+                  on ? 'border-text text-text' : 'border-border text-text-secondary hover:border-text hover:text-text'
+                }`}
+              >
+                <DishShape shape={s.id} size={16} />
+              </button>
+            );
+          })}
+          <span className="basis-full h-0" />
+          <span className="text-[10.5px] text-text-secondary mr-1">Contains</span>
           {DIET_TAGS.map((t) => {
             const on = dish.contains.includes(t);
             return (
