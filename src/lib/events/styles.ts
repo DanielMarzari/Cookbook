@@ -180,6 +180,74 @@ export const MENU_FRAMES: MenuFrame[] = [
   { id: 'corners',     name: 'Corners',     note: 'four brackets', corners: true },
 ];
 
+/**
+ * How hard the card presses.
+ *
+ * The palette is drawn for a screen, where #767676 on white is comfortable
+ * secondary text. A laser lays that down as a halftone screen — roughly half
+ * the dots on the page simply absent — and at 8.5px, italic, it comes out
+ * weak and broken. A #d8d8d8 hairline is a 15% screen and can all but vanish.
+ *
+ * So this pulls the greys toward black by a fixed amount each. Paper is left
+ * alone: browsers don't print background colours by default, which is the
+ * right outcome here — a tinted background on a laser means a grey screen
+ * behind the type and a lot of toner for nothing.
+ *
+ * This is a property of the printer, not of the menu, so it is not stored
+ * with the event. See MenuPrint, which keeps it per browser.
+ */
+export interface MenuInk {
+  id: string;
+  name: string;
+  note: string;
+  /** How far toward black, 0 = untouched, 1 = black. */
+  ink: number;
+  faint: number;
+  edge: number;
+  /** The rule under the title, which is drawn at partial opacity. */
+  rule: number;
+}
+
+export const MENU_INKS: MenuInk[] = [
+  { id: 'normal', name: 'As drawn', note: 'screen values',    ink: 0,    faint: 0,    edge: 0,    rule: 0.4 },
+  { id: 'darker', name: 'Darker',   note: 'a step up',        ink: 0.3,  faint: 0.34, edge: 0.3,  rule: 0.6 },
+  { id: 'laser',  name: 'Laser',    note: 'darkest, for toner', ink: 1,  faint: 0.62, edge: 0.58, rule: 0.85 },
+];
+
+export const DEFAULT_INK = 'normal';
+
+export function inkById(id: string | null | undefined): MenuInk {
+  return MENU_INKS.find((i) => i.id === id) ?? MENU_INKS[0];
+}
+
+/** Mix a hex colour toward black. */
+function toBlack(hex: string, t: number): string {
+  if (t <= 0) return hex;
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  const n = parseInt(full, 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map((v) => Math.round(v * (1 - t)).toString(16).padStart(2, '0'))
+    .join('');
+  return `#${ch}`;
+}
+
+/**
+ * The same paper with its greys pressed harder. The id is preserved, so
+ * anything keying off it (the laid pattern) still works, and paper is
+ * untouched, so the card looks the same on screen in the parts that matter.
+ */
+export function inkedStock(stock: MenuStock, inkId: string | null | undefined): MenuStock {
+  const level = inkById(inkId);
+  if (level.id === 'normal') return stock;
+  return {
+    ...stock,
+    ink: toBlack(stock.ink, level.ink),
+    faint: toBlack(stock.faint, level.faint),
+    edge: toBlack(stock.edge, level.edge),
+  };
+}
+
 export const DEFAULT_STYLE = 's-oldstyle';
 export const DEFAULT_STOCK = 'plain';
 export const DEFAULT_FRAME = 'none';

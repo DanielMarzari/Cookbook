@@ -1,9 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import MenuCard from './MenuCard';
-import { MENU_STYLES, MENU_STOCKS, MENU_FRAMES, frameById, stockById } from '@/lib/events/styles';
+import { MENU_STYLES, MENU_STOCKS, MENU_FRAMES, MENU_INKS, DEFAULT_INK, frameById, stockById, inkedStock } from '@/lib/events/styles';
+
+/** Which printer you own is not a fact about the dinner, so it lives here. */
+const INK_KEY = 'cookbook.menu.ink';
 import type { EventCourse } from '@/lib/events/types';
 import { formatDateLong } from '@/lib/events/format';
 
@@ -43,6 +46,22 @@ export default function MenuPrint({
   // a missing date would be a broken invitation, is not affected.
   const [showDate, setShowDate] = useState(initialShowDate);
   const [copies, setCopies] = useState(1);
+  // Not saved with the event and not part of "Keep this look": this describes
+  // the machine, so it is remembered per browser and applies to every card
+  // printed from it. Read after mount so server and client first paint agree.
+  const [inkId, setInkId] = useState(DEFAULT_INK);
+  useEffect(() => {
+    const seen = window.localStorage.getItem(INK_KEY);
+    if (seen && MENU_INKS.some((i) => i.id === seen)) setInkId(seen);
+  }, []);
+  function pickInk(id: string) {
+    setInkId(id);
+    try {
+      window.localStorage.setItem(INK_KEY, id);
+    } catch {
+      // Private browsing and the like. The choice still holds for this visit.
+    }
+  }
   const [saved, setSaved] = useState(false);
 
   async function keep() {
@@ -119,6 +138,7 @@ export default function MenuPrint({
                           styleId={s.id}
                           stockId={stockId}
                           frameId={frameId}
+                          inkId={inkId}
                           showKey={false}
                         />
                       </div>
@@ -140,6 +160,45 @@ export default function MenuPrint({
                 <input type="checkbox" checked={showDate} onChange={(e) => setShowDate(e.target.checked)} />
                 Print {formatDateLong(date)} under the title
               </label>
+            </section>
+
+            <section className="mt-10">
+              <h2 className="text-[11px] uppercase tracking-[0.13em] text-text-secondary border-b border-text pb-2 m-0">
+                Ink
+              </h2>
+              <p className="text-[12px] text-text-secondary mt-3 mb-0 leading-relaxed">
+                If the card prints washed out, press harder. The greys are drawn for a
+                screen; a laser renders them as a half-covered dot pattern and loses the
+                finest ones altogether. This is remembered for your printer rather than
+                for this dinner — it applies to every menu you print from this
+                browser, and &ldquo;Keep this look&rdquo; does not touch it.
+              </p>
+              <div className="flex flex-wrap gap-3 mt-4">
+                {MENU_INKS.map((i) => {
+                  const sample = inkedStock(stockById(stockId), i.id);
+                  return (
+                    <button
+                      key={i.id}
+                      onClick={() => pickInk(i.id)}
+                      aria-pressed={inkId === i.id}
+                      className={`flex items-center gap-2.5 border px-3 py-2 transition-colors ${
+                        inkId === i.id ? 'border-text' : 'border-border hover:border-text'
+                      }`}
+                    >
+                      {/* The three greys this level actually puts on the page. */}
+                      <span className="flex items-center border" style={{ background: sample.paper, borderColor: sample.edge }}>
+                        {[sample.ink, sample.faint, sample.edge].map((c, n) => (
+                          <span key={n} style={{ display: 'block', width: 6, height: 16, background: c }} />
+                        ))}
+                      </span>
+                      <span className="text-[12px]">
+                        {i.name}
+                        <span className="text-text-secondary"> · {i.note}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </section>
 
             <section className="mt-10">
@@ -232,6 +291,7 @@ export default function MenuPrint({
                 title={title}
                 dateline={dateline}
                 frameId={frameId}
+                inkId={inkId}
                 styleId={styleId}
                 stockId={stockId}
               />

@@ -1,6 +1,6 @@
 import type { EventCourse, EventDish } from '@/lib/events/types';
 import { DIET_MARK_LABEL, marksFor, universalTags } from '@/lib/events/types';
-import { styleById, stockById, frameById, type MenuFrame, type MenuStock } from '@/lib/events/styles';
+import { styleById, stockById, frameById, inkById, inkedStock, type MenuFrame, type MenuStock } from '@/lib/events/styles';
 import DishShape from './DishShape';
 
 /**
@@ -11,6 +11,23 @@ import DishShape from './DishShape';
  * alternate paper and ink starting with paper, so the gap between rules is the
  * card's own colour rather than whatever is behind it.
  */
+function ringOutline(frame: MenuFrame, stock: MenuStock) {
+  // The outer rule is drawn twice, on purpose.
+  //
+  // The box-shadow below gives the gap the card's own colour on screen, which
+  // an outline cannot do — an outline shows whatever is behind the card. But
+  // browsers drop shadows from print unless the reader thinks to tick
+  // "Background graphics", and a frame that silently fails to print is worse
+  // than one that looks slightly plainer. An outline always prints. The two
+  // land on exactly the same pixels, so together they cost nothing.
+  if (!frame.rings?.length) return {};
+  const [offset, width] = [frame.rings[0], frame.rings[1] ?? 1];
+  return {
+    outline: `${width}px solid ${stock.edge}`,
+    outlineOffset: `${offset}px`,
+  };
+}
+
 function ringShadow(frame: MenuFrame, stock: MenuStock): string | undefined {
   if (!frame.rings?.length) return undefined;
   const layers: string[] = [];
@@ -47,6 +64,7 @@ export default function MenuCard({
   styleId,
   stockId,
   frameId,
+  inkId,
   showKey = true,
   className = '',
   dimFor,
@@ -57,13 +75,17 @@ export default function MenuCard({
   styleId: string;
   stockId: string;
   frameId?: string;
+  inkId?: string;
   showKey?: boolean;
   className?: string;
   /** When set, dishes this guest can't eat are struck through. */
   dimFor?: (dish: EventDish) => boolean;
 }) {
   const style = styleById(styleId);
-  const stock = stockById(stockId);
+  // One adjusted palette, so every rule, mark and glyph below picks the
+  // darkening up without being told about it individually.
+  const stock = inkedStock(stockById(stockId), inkId);
+  const level = inkById(inkId);
   const frame = frameById(frameId);
 
   const vars = {
@@ -113,6 +135,7 @@ export default function MenuCard({
         background: 'var(--paper)',
         border: `1px solid ${stock.edge}`,
         boxShadow: ringShadow(frame, stock),
+        ...ringOutline(frame, stock),
         padding: 'var(--pad)',
         position: 'relative',
       }}
@@ -162,7 +185,7 @@ export default function MenuCard({
 
       <hr
         style={{
-          border: 0, borderTop: `1px solid ${stock.ink}`, opacity: 0.4,
+          border: 0, borderTop: `1px solid ${stock.ink}`, opacity: level.rule,
           width: style.vars['--align'] === 'left' ? '100%' : 44,
           margin: style.vars['--align'] === 'left' ? '17px 0 22px' : '17px auto 22px',
         }}
