@@ -19,6 +19,7 @@ type PublicEvent = {
   bring: string | null;
   style: string;
   stock: string;
+  frame: string;
   allow_plus_ones: boolean;
   ask_dietary: boolean;
   seating: boolean;
@@ -217,6 +218,7 @@ export default function InviteFlow({
                 dateline={formatDateLong(event.event_date)}
                 styleId={event.style}
                 stockId={event.stock}
+                frameId={event.frame}
               />
             </div>
             <Primary onClick={next}>Can you come?</Primary>
@@ -295,6 +297,7 @@ export default function InviteFlow({
                     title={event.title}
                     styleId={event.style}
                     stockId={event.stock}
+                    frameId={event.frame}
                     showKey={false}
                     dimFor={dimFor}
                   />

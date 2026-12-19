@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import MenuCard from './MenuCard';
-import { MENU_STYLES, MENU_STOCKS } from '@/lib/events/styles';
+import { MENU_STYLES, MENU_STOCKS, MENU_FRAMES, frameById, stockById } from '@/lib/events/styles';
 import type { EventCourse } from '@/lib/events/types';
 import { formatDateLong } from '@/lib/events/format';
 
@@ -22,6 +22,7 @@ export default function MenuPrint({
   courses,
   initialStyle,
   initialStock,
+  initialFrame,
   initialShowDate,
 }: {
   eventId: string;
@@ -30,10 +31,12 @@ export default function MenuPrint({
   courses: EventCourse[];
   initialStyle: string;
   initialStock: string;
+  initialFrame: string;
   initialShowDate: boolean;
 }) {
   const [styleId, setStyleId] = useState(initialStyle);
   const [stockId, setStockId] = useState(initialStock);
+  const [frameId, setFrameId] = useState(initialFrame);
   // Whether the card carries a date. A box of pastry has no sitting, so this
   // belongs with style and paper — it is how the card prints, not a fact about
   // the night. The day stays stored either way, and the invitation page, where
@@ -46,7 +49,7 @@ export default function MenuPrint({
     await fetch(`/api/events/${eventId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ style: styleId, stock: stockId, show_date: showDate ? 1 : 0 }),
+      body: JSON.stringify({ style: styleId, stock: stockId, frame: frameId, show_date: showDate ? 1 : 0 }),
     });
     setSaved(true);
     setTimeout(() => setSaved(false), 2200);
@@ -115,6 +118,7 @@ export default function MenuPrint({
                           title={title}
                           styleId={s.id}
                           stockId={stockId}
+                          frameId={frameId}
                           showKey={false}
                         />
                       </div>
@@ -136,6 +140,30 @@ export default function MenuPrint({
                 <input type="checkbox" checked={showDate} onChange={(e) => setShowDate(e.target.checked)} />
                 Print {formatDateLong(date)} under the title
               </label>
+            </section>
+
+            <section className="mt-10">
+              <h2 className="text-[11px] uppercase tracking-[0.13em] text-text-secondary border-b border-text pb-2 m-0">
+                Frame
+              </h2>
+              <div className="flex flex-wrap gap-3 mt-4">
+                {MENU_FRAMES.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setFrameId(f.id)}
+                    aria-pressed={frameId === f.id}
+                    className={`flex items-center gap-2.5 border px-3 py-2 transition-colors ${
+                      frameId === f.id ? 'border-text' : 'border-border hover:border-text'
+                    }`}
+                  >
+                    <FrameSwatch frame={f.id} stock={stockId} />
+                    <span className="text-[12px]">
+                      {f.name}
+                      <span className="text-text-secondary"> · {f.note}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
             </section>
 
             <section className="mt-10">
@@ -203,6 +231,7 @@ export default function MenuPrint({
                 courses={courses}
                 title={title}
                 dateline={dateline}
+                frameId={frameId}
                 styleId={styleId}
                 stockId={stockId}
               />
@@ -211,5 +240,55 @@ export default function MenuPrint({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * The frame itself, at swatch size. Drawn with the same rules the card uses
+ * rather than six little pictures, so a swatch can never drift from the thing
+ * it is advertising. Ring widths are halved — a 4px band around a 22px chip
+ * would be the whole chip.
+ */
+function FrameSwatch({ frame, stock }: { frame: string; stock: string }) {
+  const f = frameById(frame);
+  const st = stockById(stock);
+  const rings = (f.rings ?? []).reduce<{ at: number; layers: string[] }>(
+    (acc, w, i) => {
+      acc.at += Math.max(1, Math.round(w / 2));
+      acc.layers.push(`0 0 0 ${acc.at}px ${i % 2 === 0 ? st.paper : st.edge}`);
+      return acc;
+    },
+    { at: 0, layers: [] },
+  );
+  return (
+    <span className="inline-flex items-center justify-center" style={{ width: 26, height: 20 }}>
+      <span
+        style={{
+          position: 'relative', display: 'block', width: 20, height: 14,
+          background: st.paper,
+          border: `1px solid ${st.edge}`,
+          boxShadow: rings.layers.length ? rings.layers.join(', ') : undefined,
+        }}
+      >
+        {f.inset !== undefined && (
+          <span style={{ position: 'absolute', inset: 3, border: `1px solid ${st.edge}` }} />
+        )}
+        {f.corners &&
+          ([
+            { top: 2, left: 2, borderTopWidth: 1, borderLeftWidth: 1 },
+            { top: 2, right: 2, borderTopWidth: 1, borderRightWidth: 1 },
+            { bottom: 2, left: 2, borderBottomWidth: 1, borderLeftWidth: 1 },
+            { bottom: 2, right: 2, borderBottomWidth: 1, borderRightWidth: 1 },
+          ] as const).map((c, i) => (
+            <span
+              key={i}
+              style={{
+                position: 'absolute', width: 5, height: 5,
+                borderStyle: 'solid', borderColor: st.edge, borderWidth: 0, ...c,
+              }}
+            />
+          ))}
+      </span>
+    </span>
   );
 }

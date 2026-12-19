@@ -507,6 +507,7 @@ export default function EventEditor({
                   dateline={formatDateLong(event.event_date)}
                   styleId={event.style}
                   stockId={event.stock}
+                  frameId={event.frame}
                 />
                 <a href={`/events/${event.id}/menu`}
                    className="inline-block text-[12.5px] border border-border px-4 py-2 mt-4 hover:border-text transition-colors">

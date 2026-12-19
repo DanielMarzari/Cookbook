@@ -22,11 +22,13 @@ function migrateSignatureStatus(db: Database.Database): void {
   db.prepare("UPDATE recipes SET is_signature = 1, status = 'approved' WHERE status = 'signature'").run();
 }
 
-function ensureColumn(db: Database.Database, table: string, column: string, type: string): void {
+/** Returns true only on the run that actually adds the column, so a caller can
+ *  seed it from what the old schema implied without re-running ever after. */
+function ensureColumn(db: Database.Database, table: string, column: string, type: string): boolean {
   const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
-  if (!cols.some((c) => c.name === column)) {
-    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
-  }
+  if (cols.some((c) => c.name === column)) return false;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+  return true;
 }
 
 /**
@@ -156,6 +158,11 @@ export function getDb(): Database.Database {
     // by it); this only says whether it prints.
     ensureColumn(db, 'events', 'show_date', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(db, 'event_dishes', 'shape', 'TEXT');
+    // The double rule used to be welded to the "framed" paper. Now that it is
+    // its own axis, anyone who had chosen that paper keeps the rule they had.
+    if (ensureColumn(db, 'events', 'frame', "TEXT NOT NULL DEFAULT 'none'")) {
+      db.exec("UPDATE events SET frame = 'double' WHERE stock = 'framed'");
+    }
     // The want-to-try board.
     db.exec(IDEAS_SCHEMA_SQL);
     // Add columns introduced after a table already existed. CREATE TABLE

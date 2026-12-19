@@ -137,6 +137,7 @@ export interface DinnerEvent {
   ask_dietary: number | boolean;
   seating: number | boolean;
   show_date: number | boolean;
+  frame: string;
   created_at: string | null;
   updated_at: string | null;
 }

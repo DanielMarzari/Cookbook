@@ -48,6 +48,7 @@ export default async function InvitePage({ params }: { params: Promise<{ slug: s
         bring: event.bring,
         style: event.style,
         stock: event.stock,
+        frame: event.frame,
         allow_plus_ones: Boolean(event.allow_plus_ones),
         ask_dietary: Boolean(event.ask_dietary),
         seating: Boolean(event.seating),

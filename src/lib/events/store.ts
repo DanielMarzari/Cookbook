@@ -4,7 +4,7 @@ import type { DinnerEvent, EventDish, EventGuest, DietTag } from './types';
 import { DIET_TAGS } from './types';
 import { isDishShape } from './shapes';
 import { tagsForIngredients } from './diet';
-import { DEFAULT_STYLE, DEFAULT_STOCK, MENU_STYLES, MENU_STOCKS } from './styles';
+import { DEFAULT_STYLE, DEFAULT_STOCK, DEFAULT_FRAME, MENU_STYLES, MENU_STOCKS, MENU_FRAMES } from './styles';
 
 /* ── rows in, typed values out ─────────────────────────────── */
 
@@ -108,10 +108,12 @@ export interface EventInput {
   ask_dietary?: boolean | number;
   seating?: boolean | number;
   show_date?: boolean | number;
+  frame?: string;
 }
 
 const STYLE_IDS = new Set(MENU_STYLES.map((s) => s.id));
 const STOCK_IDS = new Set(MENU_STOCKS.map((s) => s.id));
+const FRAME_IDS = new Set(MENU_FRAMES.map((f) => f.id));
 const STATUSES = new Set(['draft', 'open', 'closed']);
 
 export function createEvent(input: EventInput): DinnerEvent {
@@ -125,9 +127,9 @@ export function createEvent(input: EventInput): DinnerEvent {
 
   db.prepare(
     `INSERT INTO events (id, slug, title, host, event_date, start_time, end_time, location,
-       directions, seats, expect, dress, bring, style, stock, status, created_at, updated_at)
+       directions, seats, expect, dress, bring, style, stock, frame, status, created_at, updated_at)
      VALUES (@id, @slug, @title, @host, @event_date, @start_time, @end_time, @location,
-       @directions, @seats, @expect, @dress, @bring, @style, @stock, @status, @now, @now)`,
+       @directions, @seats, @expect, @dress, @bring, @style, @stock, @frame, @status, @now, @now)`,
   ).run({
     id,
     slug: makeSlug(title, date),
@@ -144,6 +146,7 @@ export function createEvent(input: EventInput): DinnerEvent {
     bring: input.bring ?? null,
     style: input.style && STYLE_IDS.has(input.style) ? input.style : DEFAULT_STYLE,
     stock: input.stock && STOCK_IDS.has(input.stock) ? input.stock : DEFAULT_STOCK,
+    frame: input.frame && FRAME_IDS.has(input.frame) ? input.frame : DEFAULT_FRAME,
     status: input.status && STATUSES.has(input.status) ? input.status : 'draft',
     now,
   });
@@ -181,6 +184,7 @@ export function updateEvent(id: string, input: EventInput): DinnerEvent | undefi
   if (input.allow_plus_ones !== undefined) put('allow_plus_ones', input.allow_plus_ones ? 1 : 0);
   if (input.ask_dietary !== undefined) put('ask_dietary', input.ask_dietary ? 1 : 0);
   if (input.seating !== undefined) put('seating', input.seating ? 1 : 0);
+  if (input.frame !== undefined && FRAME_IDS.has(input.frame)) put('frame', input.frame);
   if (input.show_date !== undefined) put('show_date', input.show_date ? 1 : 0);
 
   if (sets.length === 0) return existing;

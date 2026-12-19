@@ -1,8 +1,26 @@
 import type { EventCourse, EventDish } from '@/lib/events/types';
 import { DIET_MARK_LABEL, marksFor, universalTags } from '@/lib/events/types';
-import { styleById, stockById } from '@/lib/events/styles';
-import { shapesUsed } from '@/lib/events/shapes';
+import { styleById, stockById, frameById, type MenuFrame, type MenuStock } from '@/lib/events/styles';
 import DishShape from './DishShape';
+
+/**
+ * The rule around the card.
+ *
+ * `rings` become concentric box-shadows, which draw outside the border and so
+ * cost no layout — the card does not shift when you change frame. Bands
+ * alternate paper and ink starting with paper, so the gap between rules is the
+ * card's own colour rather than whatever is behind it.
+ */
+function ringShadow(frame: MenuFrame, stock: MenuStock): string | undefined {
+  if (!frame.rings?.length) return undefined;
+  const layers: string[] = [];
+  let at = 0;
+  frame.rings.forEach((w, i) => {
+    at += w;
+    layers.push(`0 0 0 ${at}px ${i % 2 === 0 ? stock.paper : stock.edge}`);
+  });
+  return layers.join(', ');
+}
 
 /** "tree nuts, gluten and dairy" — a list a person would read aloud. */
 function sentenceList(parts: string[]): string {
@@ -28,6 +46,7 @@ export default function MenuCard({
   dateline,
   styleId,
   stockId,
+  frameId,
   showKey = true,
   className = '',
   dimFor,
@@ -37,6 +56,7 @@ export default function MenuCard({
   dateline?: string;
   styleId: string;
   stockId: string;
+  frameId?: string;
   showKey?: boolean;
   className?: string;
   /** When set, dishes this guest can't eat are struck through. */
@@ -44,6 +64,7 @@ export default function MenuCard({
 }) {
   const style = styleById(styleId);
   const stock = stockById(stockId);
+  const frame = frameById(frameId);
 
   const vars = {
     '--face-d': '"Helvetica Neue", Helvetica, Arial, sans-serif',
@@ -79,7 +100,6 @@ export default function MenuCard({
 
   const usedMarks = new Set<string>();
   allDishes.forEach((d) => marksFor(d, shared).split(' ').filter(Boolean).forEach((m) => usedMarks.add(m)));
-  const usedShapes = shapesUsed(allDishes.map((d) => d.shape));
 
   return (
     <div
@@ -91,11 +111,40 @@ export default function MenuCard({
         textAlign: 'var(--align)' as React.CSSProperties['textAlign'],
         color: 'var(--ink)',
         background: 'var(--paper)',
-        border: stock.id === 'framed' ? `1px solid ${stock.edge}` : `1px solid ${stock.edge}`,
-        boxShadow: stock.id === 'framed' ? `0 0 0 3px ${stock.paper}, 0 0 0 4px ${stock.edge}` : undefined,
+        border: `1px solid ${stock.edge}`,
+        boxShadow: ringShadow(frame, stock),
         padding: 'var(--pad)',
+        position: 'relative',
       }}
     >
+      {/* Drawn over the card rather than around it, so a rule inside the
+          margin costs no layout and never pushes the type about. */}
+      {frame.inset !== undefined && (
+        <div
+          aria-hidden
+          style={{
+            position: 'absolute', inset: frame.inset,
+            border: `1px solid ${stock.edge}`, pointerEvents: 'none',
+          }}
+        />
+      )}
+      {frame.corners &&
+        ([
+          { top: 10, left: 10, borderTopWidth: 1, borderLeftWidth: 1 },
+          { top: 10, right: 10, borderTopWidth: 1, borderRightWidth: 1 },
+          { bottom: 10, left: 10, borderBottomWidth: 1, borderLeftWidth: 1 },
+          { bottom: 10, right: 10, borderBottomWidth: 1, borderRightWidth: 1 },
+        ] as const).map((c, i) => (
+          <div
+            key={i}
+            aria-hidden
+            style={{
+              position: 'absolute', width: 16, height: 16, pointerEvents: 'none',
+              borderStyle: 'solid', borderColor: stock.edge, borderWidth: 0,
+              ...c,
+            }}
+          />
+        ))}
       <div
         style={{
           fontFamily: 'var(--face-d)', fontSize: 'var(--hd-size)', letterSpacing: 'var(--hd-track)',
@@ -153,15 +202,15 @@ export default function MenuCard({
                     : {}),
                 }}
               >
+                {dish.title}
                 {/* 17px, not 12. The artwork sits inside a 24-unit frame, so
                     its optical size is well under the box — and below about
                     16px the spiral's coils and the onion's ridges close up into
                     a grey dot. A lighter stroke keeps it from shouting over a
                     15px dish name. */}
                 {dish.shape && (
-                  <DishShape shape={dish.shape} size={17} weight={0.9} style={{ marginRight: 5, verticalAlign: '-0.12em' }} />
+                  <DishShape shape={dish.shape} size={17} weight={0.9} style={{ marginLeft: 6, verticalAlign: '-0.12em' }} />
                 )}
-                {dish.title}
                 {marksFor(dish, shared) && (
                   <span style={{ fontSize: 8, letterSpacing: '0.08em', color: 'var(--faint)', verticalAlign: 'super', marginLeft: 3, fontStyle: 'normal' }}>
                     {marksFor(dish, shared)}
@@ -183,28 +232,16 @@ export default function MenuCard({
         </div>
       ))}
 
-      {showKey && (usedShapes.length > 0 || sharedLine || usedMarks.size > 0) && (
+      {showKey && (sharedLine || usedMarks.size > 0) && (
         <div
           style={{
             marginTop: 22, paddingTop: 11, borderTop: `1px solid ${stock.edge}`,
             fontSize: 8.5, letterSpacing: '0.08em', color: 'var(--faint)', textAlign: 'left', lineHeight: 1.75,
           }}
         >
-          {/* What each glyph is. Without it a box of near-identical pastries
-              is a guessing game, which is the whole reason the shapes print. */}
-          {usedShapes.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0 10px', alignItems: 'center', marginBottom: sharedLine || usedMarks.size ? 5 : 0 }}>
-              {usedShapes.map((s) => (
-                <span key={s.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                  <DishShape shape={s.id} size={14} weight={0.9} />
-                  {s.name.toUpperCase()}
-                </span>
-              ))}
-            </div>
-          )}
           {sharedLine && (
             <div style={{ marginBottom: usedMarks.size ? 5 : 0 }}>
-              EVERYTHING HERE CONTAINS {sharedLine.toUpperCase()}
+              EVERYTHING CONTAINS {sharedLine.toUpperCase()}
             </div>
           )}
           {/* Only the marks this card actually uses — a key explaining symbols

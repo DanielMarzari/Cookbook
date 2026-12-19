@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS events (
   -- Whether the printed card carries the date. The day is always stored — the
   -- dinners list sorts by it — so this governs printing, not the record.
   show_date       INTEGER NOT NULL DEFAULT 1,
+  frame           TEXT NOT NULL DEFAULT 'none',
   created_at  TEXT,
   updated_at  TEXT
 );

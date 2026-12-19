@@ -143,16 +143,53 @@ export const MENU_STOCKS: MenuStock[] = [
   { id: 'cream',  name: 'Cream',  paper: '#fbf7ef', ink: '#1a1712', faint: '#7b7466', edge: '#e6ddcb' },
   { id: 'grey',   name: 'Grey',   paper: '#f1f0ed', ink: '#1a1a18', faint: '#75736c', edge: '#dedcd6' },
   { id: 'laid',   name: 'Laid',   paper: '#fdfbf6', ink: '#191712', faint: '#7b7466', edge: '#e7e0d2' },
-  { id: 'framed', name: 'Framed', paper: '#fffdf9', ink: '#15130f', faint: '#7a7365', edge: '#cfc6b4' },
+  // Was called "Framed" when the double rule was baked into it. The rule is
+  // its own axis now, so this is just the brightest paper with the darkest
+  // edge — the id is unchanged, so nobody's saved choice moved.
+  { id: 'framed', name: 'Board',  paper: '#fffdf9', ink: '#15130f', faint: '#7a7365', edge: '#cfc6b4' },
   { id: 'ivory',  name: 'Ivory',  paper: '#fffcf2', ink: '#181509', faint: '#7d7561', edge: '#e8dfc4' },
+];
+
+/**
+ * The rule around the edge — the third axis.
+ *
+ * It was a property of one paper, which meant the only way to have a border
+ * was to accept that paper's colour too. A rule is not a colour, so it is its
+ * own choice now: any frame on any paper in any style.
+ *
+ * `rings` are concentric bands drawn outward from the card edge, alternating
+ * paper and ink and starting with paper — so [3, 1] is a 3px gap then a 1px
+ * rule, which is the classic double. `inset` is a hairline drawn that many
+ * pixels inside the edge, the way a letterpress menu is ruled.
+ */
+export interface MenuFrame {
+  id: string;
+  name: string;
+  note: string;
+  rings?: number[];
+  inset?: number;
+  corners?: boolean;
+}
+
+export const MENU_FRAMES: MenuFrame[] = [
+  { id: 'none',        name: 'None',        note: 'edge only' },
+  { id: 'double',      name: 'Double',      note: 'two hairlines', rings: [3, 1] },
+  { id: 'thickthin',   name: 'Thick, thin', note: 'heavier outside', rings: [2, 3] },
+  { id: 'inset',       name: 'Inset',       note: 'ruled within', inset: 13 },
+  { id: 'insetdouble', name: 'Inset double', note: 'both', rings: [3, 1], inset: 13 },
+  { id: 'corners',     name: 'Corners',     note: 'four brackets', corners: true },
 ];
 
 export const DEFAULT_STYLE = 's-oldstyle';
 export const DEFAULT_STOCK = 'plain';
+export const DEFAULT_FRAME = 'none';
 
 export function styleById(id: string): MenuStyle {
   return MENU_STYLES.find((s) => s.id === id) ?? MENU_STYLES.find((s) => s.id === DEFAULT_STYLE)!;
 }
 export function stockById(id: string): MenuStock {
   return MENU_STOCKS.find((s) => s.id === id) ?? MENU_STOCKS[0];
+}
+export function frameById(id: string | null | undefined): MenuFrame {
+  return MENU_FRAMES.find((f) => f.id === id) ?? MENU_FRAMES[0];
 }
