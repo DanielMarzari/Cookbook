@@ -24,6 +24,8 @@ import { RecipePhoto } from '@/lib/types';
 interface NutritionCalculation {
   nutrition: NutritionInfo;
   matchedCount: number;
+  /** How many matched ingredients could actually be weighed and so counted. */
+  countedCount: number;
   totalCount: number;
 }
 
@@ -67,13 +69,17 @@ function computeNutrition(
 
   const total: NutritionInfo = { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0, sodium: 0 };
   let matchedCount = 0;
+  let countedCount = 0;
 
   for (const recipeIng of real) {
     const matched = matchIngredient(recipeIng, allIngredients);
     if (!matched) continue;
     matchedCount++;
-    const grams = convertUnitToGrams(recipeIng.quantity, recipeIng.unit);
+    // A matched ingredient still adds nothing unless its measure can be weighed,
+    // so count what actually reached the total separately from what matched.
+    const grams = convertUnitToGrams(recipeIng.quantity, recipeIng.unit, matched);
     if (grams === null) continue;
+    countedCount++;
     const factor = grams / 100;
     total.calories += matched.calories_per_100g * factor;
     total.protein += matched.protein_per_100g * factor;
@@ -97,6 +103,7 @@ function computeNutrition(
       sodium: round(total.sodium),
     },
     matchedCount,
+    countedCount,
     totalCount: real.length,
   };
 }
@@ -733,7 +740,10 @@ export default function RecipeDetailPage() {
                   ))}
                 </div>
                 <p className="text-[11.5px] text-text-secondary mt-3">
-                  {shownNutrition.matchedCount} of {shownNutrition.totalCount} ingredients matched to the library
+                  {shownNutrition.countedCount} of {shownNutrition.totalCount} ingredients counted
+                  {shownNutrition.matchedCount > shownNutrition.countedCount && (
+                    <> · {shownNutrition.matchedCount - shownNutrition.countedCount} matched but not measurable</>
+                  )}
                 </p>
               </div>
             )}

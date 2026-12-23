@@ -36,6 +36,10 @@ export interface Ingredient {
   barcode?: string;
   fdc_id?: string;
   aliases?: string[];
+  /** What one of a countable unit weighs, in grams: { piece: 50, stick: 113 }. */
+  unit_grams?: Record<string, number> | null;
+  /** What a US cup of this weighs, in grams — flour 125, water 237, cereal 28. */
+  cup_grams?: number | null;
   is_custom: boolean;
   created_at: string;
   updated_at: string;

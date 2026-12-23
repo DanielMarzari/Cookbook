@@ -60,15 +60,65 @@ export function isVolumeUnit(unit: string): boolean {
   return norm(unit) in TO_ML;
 }
 
+// Units that mean "a trace", whatever the ingredient. A pinch of salt and a
+// pinch of saffron weigh about the same, so these need no per-ingredient weight.
+//
+// Only units that name a real if tiny amount belong here. "To taste" and
+// "optional" state no amount at all, and "part" and "amount" state a ratio, so
+// all of them stay unweighable: calling them zero would report the row as
+// counted and calorie-free, which is a claim the recipe never made.
+const TRACE_GRAMS: Record<string, number> = {
+  pinch: 0.36, pinches: 0.36, dash: 0.6, dashes: 0.6,
+};
+
+const ML_PER_CUP = 236.588;
+
+/** What the matched library ingredient knows about its own weight. */
+export interface IngredientWeights {
+  /** What one of a countable unit weighs: { piece: 50, stick: 113 }. */
+  unit_grams?: Record<string, number> | null;
+  /** What a US cup weighs: flour 125, water 237, puffed cereal 28. */
+  cup_grams?: number | null;
+}
+
 /**
- * Convert a quantity+unit to grams, for nutrition estimation. Volumes are
- * treated as water-equivalent (1 ml ≈ 1 g) — a rough but standard approximation.
- * Returns null for count/piece units we can't weigh.
+ * Convert a quantity+unit to grams, for nutrition estimation.
+ *
+ * Weights are exact. Volumes need the ingredient's density, because a cup of
+ * flour is 125 g and a cup of puffed cereal 28 g, not the 237 g a cup of water
+ * weighs — without it, every baking recipe comes out roughly twice its real
+ * calories. With no density known we fall back to water-equivalent, which is the
+ * long-standing approximation and still right for anything water-like.
+ *
+ * Count units ("2 eggs", "1 stick", "3 cloves") carry no weight at all on their
+ * own, so they resolve against the ingredient's `unit_grams`. With nothing to go
+ * on the measure is unweighable, which is the honest answer rather than a silent
+ * zero that reads as "counted, adds nothing".
  */
-export function convertUnitToGrams(quantity: number, unit: string): number | null {
+export function convertUnitToGrams(
+  quantity: number,
+  unit: string,
+  weights?: IngredientWeights | null
+): number | null {
   const u = norm(unit);
   if (u in TO_GRAMS) return quantity * TO_GRAMS[u];
-  if (u in TO_ML) return quantity * TO_ML[u]; // 1 ml ≈ 1 g (water-equivalent)
+  if (u in TO_ML) {
+    const ml = quantity * TO_ML[u];
+    const perCup = weights?.cup_grams;
+    return perCup ? (ml / ML_PER_CUP) * perCup : ml; // else 1 ml ≈ 1 g
+  }
+  const unitGrams = weights?.unit_grams;
+  if (unitGrams) {
+    // An empty unit is the bare-count case ("2 eggs"), which is what `piece` means.
+    // Count units are stored singular, so "3 cloves" and "2 slices" look up their
+    // singular form rather than going unweighed over a plural.
+    const per =
+      unitGrams[u] ??
+      (u.endsWith('s') ? unitGrams[u.slice(0, -1)] : undefined) ??
+      (u === '' ? unitGrams.piece : undefined);
+    if (typeof per === 'number') return quantity * per;
+  }
+  if (u in TRACE_GRAMS) return quantity * TRACE_GRAMS[u];
   return null;
 }
 

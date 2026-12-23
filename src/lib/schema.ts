@@ -104,7 +104,9 @@ CREATE TABLE IF NOT EXISTS ingredients (
   is_custom BOOLEAN,
   created_at TEXT,
   updated_at TEXT,
-  aliases TEXT
+  aliases TEXT,
+  unit_grams TEXT,
+  cup_grams REAL
 );
 
 CREATE TABLE IF NOT EXISTS recipe_ingredients (

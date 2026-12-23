@@ -173,6 +173,13 @@ export function getDb(): Database.Database {
     migrateSignatureStatus(db);
     ensureColumn(db, 'recipes', 'image_zoom', 'REAL');
     ensureColumn(db, 'recipes', 'notes', 'TEXT');
+    // What one of a countable unit weighs ({"piece":50,"stick":113}). Without it
+    // an egg at "piece" converts to no weight at all and silently adds nothing
+    // to the recipe's nutrition.
+    ensureColumn(db, 'ingredients', 'unit_grams', 'TEXT');
+    // What a US cup of this weighs. A cup of flour is 125 g and a cup of puffed
+    // cereal 28 g, so treating every volume as water badly overstates both.
+    ensureColumn(db, 'ingredients', 'cup_grams', 'REAL');
     ensureColumn(db, 'recipe_ingredients', 'section', 'TEXT');
     ensureColumn(db, 'recipe_ingredients', 'child_recipe_id', 'TEXT');
     ensureColumn(db, 'recipes', 'yield_quantity', 'REAL');
@@ -262,6 +269,13 @@ export function hydrateIngredient<T extends object | null | undefined>(row: T): 
     }
   } else if (r.aliases == null) {
     r.aliases = [];
+  }
+  if (typeof r.unit_grams === 'string') {
+    try {
+      r.unit_grams = JSON.parse(r.unit_grams);
+    } catch {
+      r.unit_grams = null;
+    }
   }
   if (typeof r.custom_nutrition === 'string') {
     try {
