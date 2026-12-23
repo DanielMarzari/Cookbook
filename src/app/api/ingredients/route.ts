@@ -29,8 +29,8 @@ export async function POST(request: NextRequest) {
         id, name, brand, category, calories_per_100g, protein_per_100g,
         carbs_per_100g, fat_per_100g, fiber_per_100g, sugar_per_100g,
         sodium_per_100g, custom_nutrition, image_url, barcode, fdc_id,
-        aliases, is_custom, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        aliases, unit_grams, cup_grams, is_custom, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -50,6 +50,8 @@ export async function POST(request: NextRequest) {
       body.barcode || null,
       body.fdc_id || null,
       body.aliases ? JSON.stringify(body.aliases) : null,
+      body.unit_grams ? JSON.stringify(body.unit_grams) : null,
+      body.cup_grams != null && body.cup_grams !== '' ? Number(body.cup_grams) : null,
       body.is_custom ? 1 : 0,
       now,
       now

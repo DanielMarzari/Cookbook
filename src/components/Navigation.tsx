@@ -16,11 +16,15 @@ import {
   Ruler,
   Bookmark,
   Utensils,
+  ListChecks,
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCookbookStore } from '@/lib/store';
 
+// The to-do page is a tool rather than a section of the cookbook, and the
+// labelled row above is already full at 1024px. It lives with search and add,
+// where it is visible at every width instead of scrolled out of the row.
 const navItems = [
   { icon: BookOpen, label: 'Recipes', href: '/' },
   { icon: CalendarDays, label: 'Planner', href: '/planner' },
@@ -67,7 +71,7 @@ export default function Navigation() {
       {/* Top header — all viewports; links hidden on small screens */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-border">
         <div className="max-w-7xl mx-auto px-4 md:px-8 flex items-center gap-8 h-[60px]">
-          <Link href="/" className="flex items-center gap-2 text-[17px] tracking-tight text-text">
+          <Link href="/" className="flex items-center gap-2 text-[17px] tracking-tight text-text shrink-0">
             {/* A plate seen from above: the rim and the well. */}
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <circle cx="12" cy="12" r="9" />
@@ -76,12 +80,15 @@ export default function Navigation() {
             cookbook
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm">
+          {/* The row has outgrown a 1024px window. It scrolls rather than pushing
+              search, to-do and add off the edge; the bar for it is hidden,
+              since a hairline design has no room for eight grey pixels. */}
+          <nav className="hidden md:flex items-center gap-6 text-sm min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`pb-0.5 border-b transition-colors ${
+                className={`pb-0.5 border-b transition-colors whitespace-nowrap ${
                   isActive(item.href)
                     ? 'border-text text-text'
                     : 'border-transparent text-text hover:border-text'
@@ -92,7 +99,7 @@ export default function Navigation() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-4 shrink-0">
             <button
               onClick={focusSearch}
               aria-label="Search recipes"
@@ -100,6 +107,16 @@ export default function Navigation() {
             >
               <Search size={17} strokeWidth={1.8} />
             </button>
+            <Link
+              href="/todo"
+              aria-label="To-do"
+              title="To-do"
+              className={`p-1.5 transition-colors ${
+                isActive('/todo') ? 'text-text' : 'text-text-secondary hover:text-text'
+              }`}
+            >
+              <ListChecks size={18} strokeWidth={1.8} />
+            </Link>
             <Link
               href="/add-recipe"
               aria-label="Add recipe"

@@ -77,6 +77,23 @@ export async function PUT(
       id
     );
 
+    // The weights sit outside the COALESCE pattern above, which can set a field
+    // but never clear one. A wrong gram weight has to be removable — leaving it
+    // in place would keep reporting a number the recipe never meant — so these
+    // two are written only when the request mentions them, and written through.
+    if ('unit_grams' in body) {
+      db.prepare('UPDATE ingredients SET unit_grams = ? WHERE id = ?').run(
+        body.unit_grams ? JSON.stringify(body.unit_grams) : null,
+        id
+      );
+    }
+    if ('cup_grams' in body) {
+      db.prepare('UPDATE ingredients SET cup_grams = ? WHERE id = ?').run(
+        body.cup_grams != null && body.cup_grams !== '' ? Number(body.cup_grams) : null,
+        id
+      );
+    }
+
     const getStmt = db.prepare('SELECT * FROM ingredients WHERE id = ?');
     const updated = getStmt.get(id) as Ingredient;
 

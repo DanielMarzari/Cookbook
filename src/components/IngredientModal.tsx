@@ -37,6 +37,33 @@ const CATEGORIES = [
   'Other',
 ];
 
+/**
+ * What one of a countable unit weighs, as "can: 400, sheet: 14".
+ *
+ * Stored as a map because a thing can be counted more than one way — graham
+ * crackers come by the sheet and by the box — and read back as text because a
+ * handful of pairs is quicker to type than a row of fields to manage.
+ */
+function formatUnitGrams(map?: Record<string, number> | null): string {
+  if (!map) return '';
+  return Object.entries(map)
+    .map(([unit, grams]) => `${unit}: ${grams}`)
+    .join(', ');
+}
+
+function parseUnitGrams(text: string): Record<string, number> | null {
+  const out: Record<string, number> = {};
+  for (const pair of text.split(',')) {
+    const at = pair.indexOf(':');
+    if (at < 0) continue;
+    const unit = pair.slice(0, at).trim().toLowerCase();
+    const grams = Number(pair.slice(at + 1).trim());
+    if (!unit || !Number.isFinite(grams) || grams <= 0) continue;
+    out[unit] = grams;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 export default function IngredientModal({
   isOpen,
   onClose,
@@ -49,6 +76,10 @@ export default function IngredientModal({
   const [isCustom, setIsCustom] = useState(ingredient?.is_custom || false);
   const [fdcId, setFdcId] = useState(ingredient?.fdc_id || '');
   const [aliasesText, setAliasesText] = useState((ingredient?.aliases || []).join(', '));
+  const [cupGrams, setCupGrams] = useState(
+    ingredient?.cup_grams != null ? String(ingredient.cup_grams) : ''
+  );
+  const [unitGramsText, setUnitGramsText] = useState(formatUnitGrams(ingredient?.unit_grams));
 
   const [nutrition, setNutrition] = useState<NutritionInfo>(
     ingredient ? {
@@ -79,6 +110,8 @@ export default function IngredientModal({
       setIsCustom(ingredient.is_custom);
       setFdcId(ingredient.fdc_id || '');
       setAliasesText((ingredient.aliases || []).join(', '));
+      setCupGrams(ingredient.cup_grams != null ? String(ingredient.cup_grams) : '');
+      setUnitGramsText(formatUnitGrams(ingredient.unit_grams));
       setNutrition({
         calories: ingredient.calories_per_100g ?? 0,
         protein: ingredient.protein_per_100g ?? 0,
@@ -243,6 +276,8 @@ export default function IngredientModal({
       custom_nutrition: customNutrition,
       fdc_id: fdcId || undefined,
       aliases: aliasesText ? aliasesText.split(',').map(a => a.trim()).filter(Boolean) : [],
+      cup_grams: cupGrams.trim() ? Number(cupGrams) : null,
+      unit_grams: parseUnitGrams(unitGramsText),
       is_custom: isCustom,
       created_at: ingredient?.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -413,6 +448,44 @@ export default function IngredientModal({
                       />
                     </div>
                   ))}
+                </div>
+              </div>
+
+              {/* What a measure of it weighs. Without these a cup is weighed as
+                  water and a can counts as nothing, so the recipe's nutrition
+                  is wrong rather than merely absent. */}
+              <div className="bg-background p-4 rounded-lg">
+                <h3 className="font-semibold text-text mb-1">What a measure weighs</h3>
+                <p className="text-xs text-text-secondary mb-4">
+                  Only needed for ingredients a recipe measures by volume or by the piece.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr_2fr] gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-text-secondary mb-1">
+                      Grams per cup
+                    </label>
+                    <input
+                      type="number"
+                      value={cupGrams}
+                      onChange={(e) => setCupGrams(e.target.value)}
+                      step="1"
+                      min="0"
+                      placeholder="flour 125, water 237"
+                      className="w-full px-2 py-2 border border-border rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-text-secondary mb-1">
+                      Grams per unit
+                    </label>
+                    <input
+                      type="text"
+                      value={unitGramsText}
+                      onChange={(e) => setUnitGramsText(e.target.value)}
+                      placeholder="can: 400, sheet: 14, piece: 50"
+                      className="w-full px-2 py-2 border border-border rounded text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    />
+                  </div>
                 </div>
               </div>
 

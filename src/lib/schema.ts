@@ -430,6 +430,18 @@ CREATE TABLE IF NOT EXISTS link_previews (
 );
 CREATE INDEX IF NOT EXISTS idx_link_previews_expires ON link_previews(expires_at);
 
+-- A loose end the to-do page found and you have decided is not one. The key is
+-- "<check>:<subject>" -- photo:rec_123, unlinked:cannoli dowels -- so a row
+-- survives the thing being re-scanned but disappears if the check itself is
+-- renamed, which is the right behaviour: a new check deserves a fresh look.
+--
+-- Nothing else reads this table. Dismissing hides the item from the list; it
+-- never changes the recipe or the ingredient it points at.
+CREATE TABLE IF NOT EXISTS todo_dismissals (
+  key TEXT PRIMARY KEY,
+  created_at TEXT
+);
+
 -- Imported cookbook files (PDF / EPUB the user owns). The file bytes live on
 -- disk in BOOKS_DIR (a sibling dir that survives deploys); this row is metadata.
 CREATE TABLE IF NOT EXISTS books (
