@@ -82,28 +82,34 @@ export function hiddenContributorIds(viewerId: string): string[] {
 }
 
 /**
- * A SQL fragment that drops hidden people's versions, plus the values it
- * needs.
+ * A SQL fragment that drops hidden people's versions, plus the values it needs.
  *
- * Handed back together rather than as a bare string, because a condition whose
- * placeholders you have to remember to bind separately is a condition someone
- * will eventually bind wrong. `alias` is the recipes table's alias in the
- * query being built.
+ * Correlated against `hidden_contributors` rather than built as an
+ * `IN (?, ?, ...)` over the hidden ids, so it takes **exactly one parameter,
+ * always** -- whether nobody is hidden or nine people are. That is the whole
+ * point of the shape.
  *
- * Returns an empty clause when nothing is hidden, so the common case costs
- * nothing at all.
+ * The earlier version grew and shrank with the number of hidden people, which
+ * meant the caller had to prepend its parameters to reach a subquery that sits
+ * ahead of the WHERE clause in the statement. That left a rule nobody could
+ * see from the call site ("push, never unshift"), broken only once somebody was
+ * actually hidden -- so every test passed and the filters silently shifted by
+ * one the first time the feature was used. A fixed-arity clause makes the rule
+ * unnecessary instead of asking four people to remember it.
+ *
+ * `alias` is the recipes table's alias in the query being built. A row with no
+ * `contributed_by` compares as NULL, matches nothing, and is therefore always
+ * visible -- which is right: nobody sent it, so nobody can be hidden from it.
  */
 export function visibleRecipesClause(
   viewerId: string,
   alias = 'r'
 ): { clause: string; params: string[] } {
-  const hidden = hiddenContributorIds(viewerId);
-  if (hidden.length === 0) return { clause: '', params: [] };
   return {
-    clause: ` AND (${alias}.contributed_by IS NULL OR ${alias}.contributed_by NOT IN (${hidden
-      .map(() => '?')
-      .join(',')}))`,
-    params: hidden,
+    clause:
+      ` AND NOT EXISTS (SELECT 1 FROM hidden_contributors h` +
+      ` WHERE h.viewer_id = ? AND h.contributor_id = ${alias}.contributed_by)`,
+    params: [viewerId],
   };
 }
 

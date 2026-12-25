@@ -13,43 +13,37 @@ export async function GET(request: NextRequest) {
     const { searchParams } = request.nextUrl;
     const user = await requireUser();
 
-    // Every recipe is returned, variations included — hiding them here would take
-    // them out of search, the planner, grocery and collections too. Each row
-    // carries how many branches it has; the home grid is the only surface that
-    // folds variations into their base, and it does that itself.
-    let query = `SELECT r.*,
-        (SELECT COUNT(*) FROM recipes v WHERE v.parent_recipe_id = r.id) AS variation_count,
-        (SELECT s.featured FROM sources s WHERE s.id = r.source_id) AS source_featured,
-        (SELECT s.name FROM sources s WHERE s.id = r.source_id) AS source_label
-      FROM recipes r WHERE r.owner_id = ?`;
-    // The owner filter is the first parameter and is never optional. Written
-    // into the base query rather than appended as a condition, so a future
-    // branch that forgets to add it cannot exist.
     // Anything added to a cookbook shared with this account since they last
     // looked. Swept here, on the way into the library, because that is where
     // somebody would expect to find a recipe that was shared with them --
     // and it is throttled, so this costs nothing on all but one load a minute.
     syncAcceptedShares(user.id);
 
-    const params: any[] = [user.id];
-
-    // Versions sent by somebody whose contributions you have hidden. Applied
-    // here, beside the owner filter, so it reaches search, the planner,
-    // grocery and collections at once -- the setting says site-wide, and this
-    // is where site-wide actually means something.
+    // Versions sent by somebody whose contributions you have hidden. Needed in
+    // two places: on the rows themselves, and on the branch count, or a recipe
+    // reads "1 variation" and then shows none.
+    const branchFilter = visibleRecipesClause(user.id, 'v');
     const visible = visibleRecipesClause(user.id, 'r');
-    query += visible.clause;
-    params.push(...visible.params);
 
-    // The branch count above must not advertise versions that are hidden, or
-    // a recipe reads "1 variation" and then shows none.
-    if (visible.clause) {
-      query = query.replace(
-        'WHERE v.parent_recipe_id = r.id',
-        `WHERE v.parent_recipe_id = r.id${visibleRecipesClause(user.id, 'v').clause}`
-      );
-      params.unshift(...visible.params);
-    }
+    // Every recipe is returned, variations included — hiding them here would take
+    // them out of search, the planner, grocery and collections too. Each row
+    // carries how many branches it has; the home grid is the only surface that
+    // folds variations into their base, and it does that itself.
+    //
+    // The owner filter is written into the base query rather than appended as a
+    // condition, so a future branch that forgets to add it cannot exist.
+    let query = `SELECT r.*,
+        (SELECT COUNT(*) FROM recipes v
+          WHERE v.parent_recipe_id = r.id${branchFilter.clause}) AS variation_count,
+        (SELECT s.featured FROM sources s WHERE s.id = r.source_id) AS source_featured,
+        (SELECT s.name FROM sources s WHERE s.id = r.source_id) AS source_label
+      FROM recipes r WHERE r.owner_id = ?${visible.clause}`;
+
+    // Built once, in the order the placeholders appear in the statement above:
+    // the branch subquery sits in the SELECT list, so its parameter comes
+    // before the owner filter's. Both clauses are fixed-arity, so this array is
+    // always the same length and every later filter is a plain `push`.
+    const params: any[] = [...branchFilter.params, user.id, ...visible.params];
 
     const search = searchParams.get('search');
     if (search) {
