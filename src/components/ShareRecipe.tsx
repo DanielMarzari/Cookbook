@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from '@/lib/toast';
+import PrivateRecipeLinks from '@/components/PrivateRecipeLinks';
 
 /**
  * Share, in the recipe's action row: a small menu with the two ways a recipe
@@ -10,6 +11,8 @@ import { toast } from '@/lib/toast';
  *
  * - Print — the recipe sheet, privately (/recipes/<id>/print). The print
  *   dialog is also where a PDF comes from. Nothing is made public.
+ * - Send to one person — private links (PrivateRecipeLinks): signed-in only,
+ *   one recipient each, 24 hours.
  * - Public link — the panel below, which mints or pulls the /r/ link.
  *
  * They are kept apart on purpose: wanting paper must never be the thing that
@@ -26,6 +29,7 @@ export default function ShareRecipe({ recipeId, title }: Props) {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [privateOpen, setPrivateOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -124,6 +128,14 @@ export default function ShareRecipe({ recipeId, title }: Props) {
             </Link>
             <button
               role="menuitem"
+              onClick={() => { setMenu(false); setPrivateOpen(true); }}
+              className="block w-full text-left px-4 py-2.5 hover:bg-[#fafafa] cursor-pointer"
+            >
+              <span className="block text-[14px] text-text">Send to one person</span>
+              <span className="block text-[11.5px] text-text-secondary mt-0.5">Needs an account here. Lasts 24 hours.</span>
+            </button>
+            <button
+              role="menuitem"
               onClick={() => { setMenu(false); setOpen(true); }}
               className="block w-full text-left px-4 py-2.5 hover:bg-[#fafafa] cursor-pointer"
             >
@@ -133,6 +145,10 @@ export default function ShareRecipe({ recipeId, title }: Props) {
           </div>
         )}
       </div>
+
+      {privateOpen && (
+        <PrivateRecipeLinks recipeId={recipeId} title={title} onClose={() => setPrivateOpen(false)} />
+      )}
 
       {open && (
         <div

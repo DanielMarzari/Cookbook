@@ -78,6 +78,7 @@ export default function Navigation({
   if (
     pathname.startsWith('/e/') ||
     pathname.startsWith('/r/') ||
+    pathname.startsWith('/p/') ||
     // The owner's own printout is the same sheet, and prints the same way.
     /^\/recipes\/[^/]+\/print$/.test(pathname) ||
     pathname.startsWith('/login') ||

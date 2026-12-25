@@ -71,6 +71,22 @@ CREATE TABLE IF NOT EXISTS share_acceptances (
 );
 CREATE INDEX IF NOT EXISTS idx_share_acceptances_user ON share_acceptances(user_id);
 
+-- A recipe sent privately to one person. Unlike the public /r/ link, the page
+-- sits behind sign-in, the first account to add the recipe claims it (nobody
+-- else can use it after that; viewing claims nothing), and it closes 24 hours
+-- after it was made, claimed or not.
+CREATE TABLE IF NOT EXISTS recipe_invites (
+  token TEXT PRIMARY KEY,
+  recipe_id TEXT NOT NULL,
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  claimed_by TEXT,
+  claimed_at TEXT,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_recipe_invites_recipe ON recipe_invites(recipe_id);
+
 -- Whose contributions the viewer has chosen not to look at.
 --
 -- A row here hides, site-wide for one person, every recipe another person

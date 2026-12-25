@@ -11,9 +11,12 @@ import { useState } from 'react';
 export default function SaveSharedRecipe({
   token,
   savedId: initialSavedId,
+  endpoint,
 }: {
   token: string;
   savedId: string | null;
+  /** Where to save. Defaults to the public link's route; a private link passes its own. */
+  endpoint?: string;
 }) {
   const [savedId, setSavedId] = useState(initialSavedId);
   const [busy, setBusy] = useState(false);
@@ -32,7 +35,7 @@ export default function SaveSharedRecipe({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/r/${encodeURIComponent(token)}/save`, { method: 'POST' });
+      const res = await fetch(endpoint ?? `/api/r/${encodeURIComponent(token)}/save`, { method: 'POST' });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || 'Could not save that recipe.');
       setSavedId(body.recipeId);
