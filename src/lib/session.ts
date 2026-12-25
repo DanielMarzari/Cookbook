@@ -53,17 +53,23 @@ export async function getSessionUser(): Promise<User | null> {
 /**
  * True when this token was minted before the account's password last changed.
  *
- * A second of slack: the token's time and the stored moment are written by the
- * same request when a password change re-issues the cookie, and rounding
- * between them should not sign somebody out of the session they are sitting
- * in.
+ * Compared exactly, with no window of grace. A window would be a hole: a
+ * session minted inside it survives a password change, and the whole point of
+ * changing a password in a hurry is that the other sessions stop. An earlier
+ * draft allowed a second of slack and a test caught it letting a token
+ * through, because two things that happen in the same breath are less than a
+ * second apart.
+ *
+ * Nothing is needed to protect the session doing the changing: the cutoff is
+ * stored before its replacement cookie is minted, so that token is always at
+ * or after the cutoff and never trips this.
  */
 function tokenPredatesPasswordChange(claim: SessionClaim): boolean {
   const validFrom = sessionsValidFrom(claim.id);
   if (!validFrom) return false;
   const cutoff = Date.parse(validFrom);
   if (!Number.isFinite(cutoff)) return false;
-  return claim.issuedAt < cutoff - 1000;
+  return claim.issuedAt < cutoff;
 }
 
 /** For routes that must have somebody behind them. Throws, caught as a 401. */
