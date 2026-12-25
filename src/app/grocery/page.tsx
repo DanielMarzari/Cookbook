@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { GroceryList, GroceryListItem, Recipe } from '@/lib/types';
 import { api } from '@/lib/api-client';
+import QuantityInput from '@/components/QuantityInput';
+import { quantityToText } from '@/lib/utils';
 
 const categoryColors: Record<string, string> = {
   produce: 'bg-green-100 text-green-800',
@@ -361,7 +363,7 @@ export default function GroceryPage() {
                               </button>
                               <div className="flex-1">
                                 <p className="text-text font-medium">
-                                  {item.quantity} {item.unit} {item.name}
+                                  {quantityToText(item.quantity) || item.quantity} {item.unit} {item.name}
                                 </p>
                               </div>
                               <button
@@ -401,7 +403,7 @@ export default function GroceryPage() {
                               </button>
                               <div className="flex-1">
                                 <p className="text-text-secondary font-medium line-through">
-                                  {item.quantity} {item.unit} {item.name}
+                                  {quantityToText(item.quantity) || item.quantity} {item.unit} {item.name}
                                 </p>
                               </div>
                               <button
@@ -511,16 +513,10 @@ export default function GroceryPage() {
                   <label className="block text-sm font-medium text-text-secondary mb-2">
                     Quantity
                   </label>
-                  <input
-                    type="number"
-                    min="1"
+                  <QuantityInput
                     value={itemForm.quantity}
-                    onChange={(e) =>
-                      setItemForm({
-                        ...itemForm,
-                        quantity: parseInt(e.target.value) || 1,
-                      })
-                    }
+                    placeholder="1"
+                    onChange={(n) => setItemForm({ ...itemForm, quantity: n || 1 })}
                     className="w-full px-4 py-3 rounded-lg border border-border bg-background text-text focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>

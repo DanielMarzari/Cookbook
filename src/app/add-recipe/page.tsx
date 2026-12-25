@@ -7,7 +7,8 @@ import { Upload, Plus, X, Loader, GripVertical, ClipboardPaste, FileText, Check 
 import { api } from '@/lib/api-client';
 import { toast } from '@/lib/toast';
 import { Recipe, RecipeIngredient, Tag } from '@/lib/types';
-import { toFraction, titleCaseIngredient } from '@/lib/utils';
+import { titleCaseIngredient } from '@/lib/utils';
+import QuantityInput from '@/components/QuantityInput';
 import { UNITS } from '@/lib/constants';
 import { useCuisines } from '@/lib/useCuisines';
 import { usePrompt } from '@/components/Prompt';
@@ -913,7 +914,7 @@ export default function AddRecipePage() {
 
                   // Normal ingredient row
                   return (
-                    <div key={idx} {...dragProps} className={`flex gap-2 items-center ${dropHighlight} ${dragging}`}>
+                    <div key={idx} {...dragProps} className={`flex flex-wrap md:flex-nowrap gap-2 items-center ${dropHighlight} ${dragging}`}>
                       <GripVertical size={16} className="text-text-secondary cursor-grab flex-shrink-0" />
                       <input
                         type="text"
@@ -922,31 +923,19 @@ export default function AddRecipePage() {
                         onChange={(e) =>
                           updateIngredient(idx, 'name', e.target.value)
                         }
-                        className="flex-1 px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="flex-1 min-w-0 px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                       />
-                      <div className="relative w-24">
-                        <input
-                          type="number"
-                          placeholder="Qty"
-                          step="0.01"
-                          value={ing.quantity}
-                          onChange={(e) =>
-                            updateIngredient(idx, 'quantity', parseFloat(e.target.value) || 0)
-                          }
-                          className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                        />
-                        {ing.quantity > 0 && ing.quantity % 1 !== 0 && (
-                          <span className="absolute -top-2 right-1 text-xs font-semibold text-primary bg-surface px-1 rounded">
-                            {toFraction(ing.quantity)}
-                          </span>
-                        )}
-                      </div>
+                      <QuantityInput
+                        value={ing.quantity}
+                        onChange={(n) => updateIngredient(idx, 'quantity', n)}
+                        className="w-20 shrink-0 px-2 py-2 text-center border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                      />
                       <select
                         value={UNITS.includes(ing.unit) ? ing.unit : 'piece'}
                         onChange={(e) =>
                           updateIngredient(idx, 'unit', e.target.value)
                         }
-                        className="w-28 px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="w-24 shrink-0 px-2 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                       >
                         {UNITS.map((u) => (
                           <option key={u} value={u}>
@@ -961,7 +950,7 @@ export default function AddRecipePage() {
                         onChange={(e) =>
                           updateIngredient(idx, 'notes', e.target.value)
                         }
-                        className="flex-1 px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
+                        className="order-last md:order-none basis-full md:basis-0 flex-1 min-w-0 ml-6 md:ml-0 px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                       />
                       {formData.ingredients.length > 1 && (
                         <button

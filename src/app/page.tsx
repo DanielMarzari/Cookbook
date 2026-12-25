@@ -24,8 +24,12 @@ export default function RecipesPage() {
       .catch(() => {});
   }, []);
 
-  // Fetch recipes
+  // Fetch recipes. Each filter click starts a new request, and they do not
+  // come back in the order they were sent: without the `stale` guard, turning
+  // on Signature then Mine could let the signature-only answer land last and
+  // paint over the narrower one -- which read as the two filters being OR'd.
   useEffect(() => {
+    let stale = false;
     const fetchRecipes = async () => {
       try {
         setLoading(true);
@@ -39,19 +43,24 @@ export default function RecipesPage() {
           difficulty: filters.difficulty || undefined,
           maxTime: filters.maxTime || undefined,
         });
+        if (stale) return;
 
         setRecipes(data || []);
         setError(null);
       } catch (err) {
+        if (stale) return;
         console.error('Error fetching recipes:', err);
         setError(err instanceof Error ? err.message : 'Failed to load recipes');
         setRecipes([]);
       } finally {
-        setLoading(false);
+        if (!stale) setLoading(false);
       }
     };
 
     fetchRecipes();
+    return () => {
+      stale = true;
+    };
   }, [filters]);
 
   const handleToggleFavorite = async (id: string, isFavorite: boolean) => {

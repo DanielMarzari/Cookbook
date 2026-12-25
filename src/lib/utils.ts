@@ -82,3 +82,51 @@ export function labelFromTitle(title: string | null | undefined): string | null 
   const tail = parts[parts.length - 1].trim().toLowerCase();
   return tail || null;
 }
+
+// Read a typed quantity: "1/2", "1 1/2", "1-1/2", "½", "1½", "1.5", ".5".
+// Returns null when the text is not a quantity (so a half-typed "1/" can be
+// left alone rather than snapping to 0 under the cursor).
+const UNICODE_FRACTIONS: Record<string, number> = {
+  '½': 1 / 2, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 1 / 4, '¾': 3 / 4, '⅕': 1 / 5, '⅖': 2 / 5,
+  '⅗': 3 / 5, '⅘': 4 / 5, '⅙': 1 / 6, '⅚': 5 / 6, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8,
+};
+
+export function parseQuantity(text: string): number | null {
+  let s = text.trim().replace(/⁄/g, '/');
+  if (!s) return 0;
+  // "1½" → "1 1/2" style: pull a unicode fraction off the end.
+  let extra = 0;
+  const last = s.slice(-1);
+  if (last in UNICODE_FRACTIONS) {
+    extra = UNICODE_FRACTIONS[last];
+    s = s.slice(0, -1).trim();
+    if (!s) return extra;
+  }
+  let m: RegExpMatchArray | null;
+  if ((m = s.match(/^(\d+)\s*[\s-]\s*(\d+)\s*\/\s*(\d+)$/))) {
+    const d = Number(m[3]);
+    return d ? Number(m[1]) + Number(m[2]) / d + extra : null;
+  }
+  if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) {
+    const d = Number(m[2]);
+    return d && !extra ? Number(m[1]) / d : null;
+  }
+  if (/^(\d+\.?\d*|\.\d+)$/.test(s)) return Number(s) + extra;
+  return null;
+}
+
+// The editable form of a stored quantity: 0.5 → "1/2", 1.5 → "1 1/2",
+// 0.333… → "1/3"; anything that isn't a kitchen fraction stays a decimal.
+export function quantityToText(n: number): string {
+  if (!n) return '';
+  const whole = Math.floor(n);
+  const frac = n - whole;
+  if (frac < 1e-6) return String(whole);
+  for (const d of [2, 3, 4, 8, 5, 6, 16]) {
+    const num = Math.round(frac * d);
+    if (num > 0 && num < d && Math.abs(frac - num / d) < 1e-3) {
+      return whole ? `${whole} ${num}/${d}` : `${num}/${d}`;
+    }
+  }
+  return String(Math.round(n * 1000) / 1000);
+}
