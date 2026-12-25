@@ -3,6 +3,7 @@ import "./globals.css";
 import Navigation from "@/components/Navigation";
 import Toaster from "@/components/Toaster";
 import { PromptProvider } from "@/components/Prompt";
+import { getSessionUser } from "@/lib/session";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -15,17 +16,30 @@ export const metadata: Metadata = {
   description: "Your personal recipe collection and cooking companion",
 };
 
-export default function RootLayout({
+/**
+ * Identity is resolved here, once, and handed down.
+ *
+ * The alternative -- letting the nav fetch it on mount -- renders every section
+ * for a moment before taking back the ones that are not yours, which is a worse
+ * thing to show someone than a beat of nothing. Reading the cookie makes every
+ * route render on request; the pages here read the database anyway.
+ */
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getSessionUser();
+
   return (
     <html lang="en" className="antialiased">
       <body className="min-h-screen flex flex-col bg-background text-text">
         <PromptProvider>
           {/* Top header (all sizes) + mobile bottom bar */}
-          <Navigation />
+          <Navigation
+            role={user?.role ?? 'owner'}
+            displayName={user?.display_name || user?.username || ''}
+          />
 
           {/* Main Content */}
           <main className="flex-1 pb-20 md:pb-0">

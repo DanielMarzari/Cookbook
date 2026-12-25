@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getAuthSecret, verifySession } from '@/lib/auth';
+import { getAuthSecret, readSession } from '@/lib/auth';
 
 /**
  * Skip the password on a local dev server.
@@ -11,6 +11,62 @@ import { getAuthSecret, verifySession } from '@/lib/auth';
  * asks for the password no matter what is set in the environment.
  */
 const DEV_OPEN = process.env.NODE_ENV === 'development';
+
+/**
+ * The parts of the library that belong to its keeper.
+ *
+ * An invited member gets the five sections a second cook actually uses —
+ * recipes, planner, dinners, charcuterie, grocery — each isolated to them. The
+ * rest is reference material and workbench: one shared ingredient library that
+ * every account's nutrition resolves against, the flavour work, the canon, and
+ * the owner's own cookbooks, sources and cleanup list.
+ *
+ * This is a coarse gate and knows only the role in the cookie. It is not what
+ * keeps one account's recipes out of another's — that is `owner_id` and the
+ * queries themselves. This just stops a member landing on a page built for
+ * somebody else's library.
+ */
+const OWNER_ONLY = [
+  '/flavor',
+  '/seasonal',
+  '/techniques',
+  '/canon',
+  '/ingredients',
+  '/collections',
+  '/inspiration',
+  '/sources',
+  '/books',
+  '/todo',
+  '/accounts',
+  '/api/flavor',
+  '/api/techniques',
+  '/api/user-technique-skills',
+  '/api/collections',
+  '/api/collection-recipes',
+  '/api/sources',
+  '/api/books',
+  '/api/ideas',
+  '/api/todos',
+  '/api/farms',
+  '/api/invites',
+  '/api/accounts',
+];
+
+/** `/todo` matches `/todo` and `/todo/x`, never `/todolist`. */
+function underPrefix(pathname: string, prefix: string): boolean {
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+}
+
+function isOwnerOnly(pathname: string, method: string): boolean {
+  if (OWNER_ONLY.some((p) => underPrefix(pathname, p))) return true;
+
+  // A member's recipes resolve their nutrition against the same shared
+  // ingredient library, and the recipe editor searches it, so reading it has to
+  // stay open to everyone. Changing it does not: the library is the owner's.
+  if (underPrefix(pathname, '/api/ingredients') && method !== 'GET') return true;
+
+  return false;
+}
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -24,8 +80,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Accepting an invitation necessarily happens before there is an account to
+  // sign in with, so the join page and the one API behind it sit outside the
+  // session check. The token in the URL is the whole of the authorisation, and
+  // it is spent the moment it is accepted.
+  if (pathname.startsWith('/join/') || pathname.startsWith('/api/join')) {
+    return NextResponse.next();
+  }
+
   // The invitation is public on purpose — it is sent to people who do not have
-  // the site password and never will. Only these two prefixes open: /e/<slug>
+  // an account and never will. Only these two prefixes open: /e/<slug>
   // is the guest page, and /api/events/public/* is the narrow API behind it,
   // which can read one event by slug and write that guest's own reply. Nothing
   // under /events (the host's side) is covered by this.
@@ -56,14 +120,22 @@ export async function proxy(request: NextRequest) {
 
   // Verify the session cookie's signature — presence alone is not enough.
   const sessionToken = request.cookies.get('session_token')?.value;
-  const valid = await verifySession(getAuthSecret(), sessionToken);
+  const session = await readSession(getAuthSecret(), sessionToken);
 
-  if (!valid) {
+  if (!session) {
     // API callers get a clean 401; page navigations get redirected to login.
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  if (session.role !== 'owner' && isOwnerOnly(pathname, request.method)) {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Not yours to open' }, { status: 403 });
+    }
+    // Send them somewhere that is theirs rather than showing a wall.
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   return NextResponse.next();

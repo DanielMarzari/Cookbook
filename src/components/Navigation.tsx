@@ -21,6 +21,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCookbookStore } from '@/lib/store';
+import UserMenu from '@/components/UserMenu';
 
 // The to-do page is a tool rather than a section of the cookbook, and the
 // labelled row above is already full at 1024px. It lives with search and add,
@@ -40,10 +41,28 @@ const navItems = [
   { icon: Library, label: 'Cookbooks', href: '/collections' },
 ];
 
-export default function Navigation() {
+// What an invited account gets: the five sections a second cook uses, each
+// isolated to them. The rest -- the ingredient library, the flavour work, the
+// canon, the techniques, the owner's own cookbooks and sources -- is reference
+// and workbench, and stays with the keeper of the library.
+//
+// The proxy enforces this; the nav only agrees with it. Filtering here is so a
+// member is not shown a door that opens onto a redirect.
+const MEMBER_HREFS = new Set(['/', '/planner', '/events', '/charcuterie', '/grocery']);
+
+export default function Navigation({
+  role = 'owner',
+  displayName = '',
+}: {
+  role?: 'owner' | 'member';
+  displayName?: string;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const setFilters = useCookbookStore((state) => state.setFilters);
+
+  const isOwner = role === 'owner';
+  const items = isOwner ? navItems : navItems.filter((i) => MEMBER_HREFS.has(i.href));
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
@@ -53,7 +72,17 @@ export default function Navigation() {
   // The invitation is sent to people who have no account here and no reason to
   // see the cookbook's navigation. It is one page, and this is the whole of it.
   // A shared recipe is the same: one page, and it has to print clean.
-  if (pathname.startsWith('/e/') || pathname.startsWith('/r/')) return null;
+  //
+  // Signing in and accepting an invitation happen before there is anyone to
+  // navigate as, so those two stand alone as well.
+  if (
+    pathname.startsWith('/e/') ||
+    pathname.startsWith('/r/') ||
+    pathname.startsWith('/login') ||
+    pathname.startsWith('/join/')
+  ) {
+    return null;
+  }
 
   const focusSearch = () => {
     // Jump to the recipes page and focus its search field.
@@ -84,7 +113,7 @@ export default function Navigation() {
               search, to-do and add off the edge; the bar for it is hidden,
               since a hairline design has no room for eight grey pixels. */}
           <nav className="hidden md:flex items-center gap-6 text-sm min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {navItems.map((item) => (
+            {items.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -107,16 +136,18 @@ export default function Navigation() {
             >
               <Search size={17} strokeWidth={1.8} />
             </button>
-            <Link
-              href="/todo"
-              aria-label="To-do"
-              title="To-do"
-              className={`p-1.5 transition-colors ${
-                isActive('/todo') ? 'text-text' : 'text-text-secondary hover:text-text'
-              }`}
-            >
-              <ListChecks size={18} strokeWidth={1.8} />
-            </Link>
+            {isOwner && (
+              <Link
+                href="/todo"
+                aria-label="To-do"
+                title="To-do"
+                className={`p-1.5 transition-colors ${
+                  isActive('/todo') ? 'text-text' : 'text-text-secondary hover:text-text'
+                }`}
+              >
+                <ListChecks size={18} strokeWidth={1.8} />
+              </Link>
+            )}
             <Link
               href="/add-recipe"
               aria-label="Add recipe"
@@ -124,6 +155,7 @@ export default function Navigation() {
             >
               <Plus size={18} strokeWidth={1.8} />
             </Link>
+            <UserMenu name={displayName || 'Signed in'} role={role} />
           </div>
         </div>
       </header>
@@ -131,7 +163,7 @@ export default function Navigation() {
       {/* Mobile bottom navigation */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-border z-50">
         <div className="flex items-center justify-around">
-          {navItems.map((item) => {
+          {items.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.href);
             return (

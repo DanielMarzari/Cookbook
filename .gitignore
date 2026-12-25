@@ -43,3 +43,6 @@ supabase/.temp/
 yarn-debug.log*
 yarn-error.log*
 public/media/
+
+# Generated account credentials — never committed
+.secrets/

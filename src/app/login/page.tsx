@@ -1,11 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Lock, AlertCircle } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 
 export default function LoginPage() {
-  const router = useRouter();
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -19,77 +18,88 @@ export default function LoginPage() {
       const response = await fetch('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
 
       if (!response.ok) {
-        setError('Invalid password');
+        const body = await response.json().catch(() => ({}));
+        setError(body.error || 'That username and password do not match');
+        setPassword('');
         return;
       }
 
       // Full page reload ensures the new cookie is sent on the next request
       window.location.href = '/';
     } catch (err) {
-      setError('Login failed. Please try again.');
+      setError('Could not reach the server. Try again.');
       console.error('Login error:', err);
+      setPassword('');
     } finally {
       setLoading(false);
-      setPassword('');
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 to-secondary/5 flex items-center justify-center px-4">
-      <div className="w-full max-w-md">
-        <div className="bg-white rounded-2xl shadow-warm border border-border p-8">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-lg bg-primary/10 mb-4">
-              <Lock className="w-6 h-6 text-primary" />
-            </div>
-            <h1 className="text-3xl font-bold text-text mb-2">Cookbook</h1>
-            <p className="text-text-secondary">Enter your password to continue</p>
+    <div className="min-h-screen bg-background flex items-center justify-center px-6">
+      <div className="w-full max-w-xs">
+        <div className="mb-10">
+          <h1 className="text-2xl text-text mb-1">Cookbook</h1>
+          <p className="text-sm text-text-secondary">Sign in to your kitchen.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label htmlFor="username" className="block text-xs uppercase tracking-wide text-text-secondary mb-2">
+              Username
+            </label>
+            <input
+              id="username"
+              name="username"
+              type="text"
+              autoComplete="username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
+              className="w-full border-b border-border bg-transparent py-2 text-text focus:outline-none focus:border-text disabled:opacity-50"
+              autoFocus
+            />
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-text mb-2">
-                Password
-              </label>
-              <input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                disabled={loading}
-                className="w-full px-4 py-3 border border-border rounded-lg bg-surface text-text placeholder-text-secondary focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:opacity-50"
-                autoFocus
-              />
+          <div>
+            <label htmlFor="password" className="block text-xs uppercase tracking-wide text-text-secondary mb-2">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
+              className="w-full border-b border-border bg-transparent py-2 text-text focus:outline-none focus:border-text disabled:opacity-50"
+            />
+          </div>
+
+          {error && (
+            <div className="flex items-start gap-2">
+              <AlertCircle size={16} strokeWidth={1.8} className="text-text mt-0.5 shrink-0" />
+              <p className="text-sm text-text">{error}</p>
             </div>
+          )}
 
-            {error && (
-              <div className="flex items-gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
-                <p className="text-sm text-red-600">{error}</p>
-              </div>
-            )}
+          <button
+            type="submit"
+            disabled={loading || !username || !password}
+            className="text-sm text-text underline underline-offset-4 hover:no-underline disabled:opacity-40 disabled:no-underline"
+          >
+            {loading ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
 
-            <button
-              type="submit"
-              disabled={loading || !password}
-              className="w-full px-4 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? 'Signing in...' : 'Sign In'}
-            </button>
-          </form>
-
-          {/* Footer */}
-          <p className="text-center text-xs text-text-secondary mt-6">
-            Your personal recipe collection
-          </p>
-        </div>
+        <p className="text-xs text-text-secondary mt-12 leading-relaxed">
+          Accounts here are by invitation. If you were sent a link, open that instead.
+        </p>
       </div>
     </div>
   );

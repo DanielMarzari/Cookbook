@@ -9,6 +9,43 @@
  * A human-readable copy lives in `scripts/schema.sql` (kept in sync by hand).
  */
 export const SCHEMA_SQL = `
+-- Who may sign in. There is one owner (the library's keeper) and any number of
+-- members invited by link. Role is carried in the signed session cookie rather
+-- than looked up per request, because the proxy runs on the edge runtime and
+-- cannot open SQLite -- the trade is that deleting an account does not
+-- invalidate a cookie it already issued until that cookie expires.
+--
+-- username is stored already-normalised (lowercased, inner whitespace
+-- collapsed), so a plain unique index is the whole of the uniqueness rule and
+-- "D Marzari" cannot be registered twice in different clothes. display_name
+-- keeps the capitals.
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL,
+  password_hash TEXT NOT NULL,   -- scrypt$<salt hex>$<hash hex>
+  display_name TEXT,
+  role TEXT NOT NULL DEFAULT 'member',   -- owner | member
+  created_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);
+
+-- An invitation to make an account. There is no public sign-up page on purpose:
+-- a row here is the only way a second account comes into being, so the door is
+-- shut unless the owner has opened it for one named person.
+--
+-- A token is spent the moment it is accepted (accepted_at), which is what makes
+-- it an invitation to one person rather than a password that spreads.
+CREATE TABLE IF NOT EXISTS invites (
+  token TEXT PRIMARY KEY,
+  label TEXT,                    -- who it was meant for, for the owner's own eyes
+  role TEXT NOT NULL DEFAULT 'member',
+  created_by TEXT,
+  created_at TEXT,
+  expires_at TEXT,
+  accepted_at TEXT,
+  accepted_by TEXT
+);
+
 CREATE TABLE IF NOT EXISTS recipes (
   id TEXT PRIMARY KEY,
   title TEXT,

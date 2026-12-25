@@ -1,0 +1,112 @@
+// Make an account directly in the database.
+//
+// Used to mint the owner account, which cannot be made through the site: the
+// join page needs an invitation, and an invitation needs an owner to issue it.
+// Every account after the first comes from a link made in /accounts.
+//
+// The hash format must match src/lib/users.ts exactly -- `scrypt$<salt hex>$<hash
+// hex>`, 64-byte key -- so this script verifies its own hash round-trips before
+// it writes anything. A script that quietly wrote an unverifiable hash would
+// lock the owner out of their own library.
+//
+// Usage:
+//   node scripts/create-account.mjs --db=cookbook.local.db --username=dmarzari \
+//     --display="D Marzari" --role=owner [--password=...]
+//
+// Prints the password on the last line. Nothing else prints it, and it is not
+// recoverable afterwards -- only its hash is stored.
+import Database from 'better-sqlite3';
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'crypto';
+
+const KEY_LENGTH = 64;
+
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const at = a.indexOf('=');
+    return at < 0 ? [a.replace(/^--/, ''), true] : [a.slice(2, at), a.slice(at + 1)];
+  })
+);
+
+const dbPath = args.db || process.env.DATABASE_PATH || 'cookbook.local.db';
+const rawUsername = args.username;
+const display = args.display || rawUsername;
+const role = args.role === 'owner' ? 'owner' : 'member';
+
+if (!rawUsername) {
+  console.error('Need --username=<name>');
+  process.exit(1);
+}
+
+const normalizeUsername = (name) => (name || '').toLowerCase().replace(/\s+/g, '');
+
+function hashPassword(password) {
+  const salt = randomBytes(16);
+  const hash = scryptSync(password, salt, KEY_LENGTH);
+  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
+
+function verifyPassword(password, stored) {
+  const [scheme, saltHex, hashHex] = (stored || '').split('$');
+  if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, 'hex');
+  if (expected.length === 0) return false;
+  const actual = scryptSync(password, Buffer.from(saltHex, 'hex'), expected.length);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+const username = normalizeUsername(rawUsername);
+const password = args.password || randomBytes(18).toString('base64url');
+
+const hash = hashPassword(password);
+if (!verifyPassword(password, hash) || verifyPassword(`${password}x`, hash)) {
+  console.error('Refusing to write: the hash did not round-trip.');
+  process.exit(1);
+}
+
+const db = new Database(dbPath);
+
+// The app creates this on every connection open; repeated here so the script
+// also works against a database the app has never touched.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    display_name TEXT,
+    role TEXT NOT NULL DEFAULT 'member',
+    created_at TEXT
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username);
+`);
+
+const existing = db.prepare('SELECT id, role FROM users WHERE username = ?').get(username);
+
+if (existing) {
+  db.prepare('UPDATE users SET password_hash = ?, display_name = ?, role = ? WHERE id = ?').run(
+    hash,
+    display,
+    role,
+    existing.id
+  );
+  console.log(`Reset the password for "${username}" (${role}).`);
+} else {
+  if (role === 'owner') {
+    const owner = db.prepare("SELECT username FROM users WHERE role = 'owner'").get();
+    if (owner) {
+      console.error(`There is already an owner: "${owner.username}". Refusing to make a second.`);
+      process.exit(1);
+    }
+  }
+  db.prepare(
+    `INSERT INTO users (id, username, password_hash, display_name, role, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`
+  ).run(randomUUID(), username, hash, display, role, new Date().toISOString());
+  console.log(`Created "${username}" (${role}), display name "${display}".`);
+}
+
+const total = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+console.log(`Accounts in ${dbPath}: ${total}`);
+console.log(`username: ${username}`);
+console.log(`password: ${password}`);
+
+db.close();
