@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/session';
-import { copyShareInto, getShare } from '@/lib/shares';
+import { copyShareInto, getShare, recordAcceptance } from '@/lib/shares';
 
 /**
  * Take the copy.
@@ -26,6 +26,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ to
     }
 
     const result = copyShareInto(share, user.id);
+    // Remembered, so recipes added to this cookbook later reach them too
+    // without the link having to be sent again.
+    recordAcceptance(token, user.id);
     return NextResponse.json(result);
   } catch (error) {
     console.error('Share accept error:', error);

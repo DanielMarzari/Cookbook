@@ -235,3 +235,88 @@ export function copyShareInto(share: Share, recipientId: string): CopyResult {
 
   return { copied: toCopy.length, alreadyHad: sourceIds.length - toCopy.length, subject };
 }
+
+/**
+ * Remember that somebody took a share, so it can keep giving.
+ *
+ * A share is a standing arrangement rather than a one-off handover: recipes
+ * added to the cookbook afterwards reach everyone who took it, which is what
+ * people mean by "I shared my family recipes with her". Without this row the
+ * link would be a snapshot, and every recipe added later would need the link
+ * sending again.
+ */
+export function recordAcceptance(token: string, userId: string): void {
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      `INSERT INTO share_acceptances (token, user_id, accepted_at, last_synced_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(token, user_id) DO UPDATE SET last_synced_at = excluded.last_synced_at`
+    )
+    .run(token, userId, now, now);
+}
+
+/**
+ * How many seconds to leave between sweeps for one account.
+ *
+ * Short enough that a recipe added now turns up on the other side within a
+ * minute, long enough that loading the library twenty times in a row does not
+ * sweep twenty times. Nobody is watching for a recipe to land the same second
+ * it is written.
+ */
+const SYNC_INTERVAL_MS = 30_000;
+
+/**
+ * Bring across anything added to a share since this account last looked.
+ *
+ * Pull rather than push: when the owner adds a recipe there is nothing to
+ * notify, and the next time the recipient opens their library the new ones are
+ * simply there. That also means a recipe added while somebody was away for a
+ * month still arrives, and a sweep that fails is retried for free by the next
+ * one -- neither is true of a push.
+ *
+ * Revoking a share stops it: `getShare` refuses a revoked token, so the sweep
+ * skips it and what already arrived stays where it is.
+ *
+ * Returns how many new recipes landed, which is zero on almost every call.
+ */
+export function syncAcceptedShares(userId: string, force = false): number {
+  const db = getDb();
+  const cutoff = new Date(Date.now() - SYNC_INTERVAL_MS).toISOString();
+
+  const due = db
+    .prepare(
+      `SELECT token FROM share_acceptances
+        WHERE user_id = ? ${force ? '' : 'AND (last_synced_at IS NULL OR last_synced_at < ?)'}`
+    )
+    .all(...(force ? [userId] : [userId, cutoff])) as { token: string }[];
+
+  if (due.length === 0) return 0;
+
+  const now = new Date().toISOString();
+  const touch = db.prepare(
+    'UPDATE share_acceptances SET last_synced_at = ? WHERE token = ? AND user_id = ?'
+  );
+
+  let copied = 0;
+  for (const { token } of due) {
+    // Stamp the sweep whether or not it finds anything, so a share whose
+    // subject has gone does not get re-examined on every single request.
+    touch.run(now, token, userId);
+    const share = getShare(token);
+    if (!share || share.created_by === userId) continue;
+    try {
+      copied += copyShareInto(share, userId).copied;
+    } catch (error) {
+      console.error('Share sync failed for', token, error);
+    }
+  }
+  return copied;
+}
+
+/** The shares an account has taken, for showing them where their copies came from. */
+export function acceptedShares(userId: string): { token: string; accepted_at: string | null }[] {
+  return getDb()
+    .prepare('SELECT token, accepted_at FROM share_acceptances WHERE user_id = ?')
+    .all(userId) as { token: string; accepted_at: string | null }[];
+}

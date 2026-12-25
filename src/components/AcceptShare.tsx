@@ -50,8 +50,8 @@ export default function AcceptShare({
         </h1>
         <p className="text-sm text-text-secondary leading-relaxed mb-8">
           {result.copied === 0
-            ? 'You already have everything in this one. Nothing was changed.'
-            : `They are yours now — in your recipes, under your name. Change them however you cook them; ${from} will not see the difference unless you send a version back.`}
+            ? 'You already have everything in this one. Nothing was changed, and anything added later will still reach you.'
+            : `They are yours now — in your recipes, under your name. Change them however you cook them; ${from} will not see the difference unless you send a version back. Anything ${from} adds to this one later will turn up here on its own.`}
           {result.alreadyHad > 0 && result.copied > 0 && (
             <> {result.alreadyHad} you already had {result.alreadyHad === 1 ? 'was' : 'were'} left alone.</>
           )}
@@ -70,7 +70,8 @@ export default function AcceptShare({
       </h1>
       <p className="text-sm text-text-secondary leading-relaxed mb-8">
         {count} recipe{count === 1 ? '' : 's'}. Taking them makes your own copies — yours to
-        change, and nothing you do to them touches {from}&rsquo;s.
+        change, and nothing you do to them touches {from}&rsquo;s. Anything {from} adds to it
+        later will turn up in your recipes too.
         {alreadyHave > 0 && (
           <>
             {' '}

@@ -297,8 +297,9 @@ export default function AccountsManager({
         <h2 className="text-xs uppercase tracking-wide text-text-secondary mb-4">Share recipes</h2>
         <p className="text-sm text-text-secondary leading-relaxed mb-6 max-w-prose">
           Pick a cookbook or a source and make a link. Whoever opens it gets their own copies —
-          theirs to change, and nothing they do touches yours. The link stays open, so sending it
-          again after you have added a few brings across only the new ones.
+          theirs to change, and nothing they do touches yours. After that it keeps up on its own:
+          anything you add to that cookbook later turns up in their library too, without the link
+          being sent again. Stop sharing and the flow stops; what they already have stays theirs.
         </p>
 
         <form onSubmit={shareIt} className="flex items-end gap-4">

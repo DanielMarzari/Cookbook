@@ -55,6 +55,22 @@ CREATE TABLE IF NOT EXISTS invites (
 -- What crosses is a COPY. The recipes that land in the other account are their
 -- own rows, theirs to change, and nothing that happens to them afterwards
 -- reaches back here on its own.
+-- Who took a share, so it can keep giving.
+--
+-- A share is a standing arrangement, not a one-off handover: recipes added to
+-- a shared cookbook afterwards reach everyone who took it, without anybody
+-- having to open the link a second time. This table is what remembers who
+-- "everyone" is. Revoking the share stops the flow and leaves what already
+-- arrived alone.
+CREATE TABLE IF NOT EXISTS share_acceptances (
+  token TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  accepted_at TEXT,
+  last_synced_at TEXT,
+  PRIMARY KEY (token, user_id)
+);
+CREATE INDEX IF NOT EXISTS idx_share_acceptances_user ON share_acceptances(user_id);
+
 -- Whose contributions the viewer has chosen not to look at.
 --
 -- A row here hides, site-wide for one person, every recipe another person

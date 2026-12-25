@@ -4,6 +4,7 @@ import { Recipe } from '@/lib/types';
 import { resolvePhoto } from '@/lib/variations';
 import { requireUser, Unauthorized } from '@/lib/session';
 import { visibleRecipesClause } from '@/lib/contributors';
+import { syncAcceptedShares } from '@/lib/shares';
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,6 +24,12 @@ export async function GET(request: NextRequest) {
     // The owner filter is the first parameter and is never optional. Written
     // into the base query rather than appended as a condition, so a future
     // branch that forgets to add it cannot exist.
+    // Anything added to a cookbook shared with this account since they last
+    // looked. Swept here, on the way into the library, because that is where
+    // somebody would expect to find a recipe that was shared with them --
+    // and it is throttled, so this costs nothing on all but one load a minute.
+    syncAcceptedShares(user.id);
+
     const params: any[] = [user.id];
 
     // Versions sent by somebody whose contributions you have hidden. Applied
