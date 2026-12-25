@@ -5,6 +5,7 @@ import { resolvePhoto } from '@/lib/variations';
 import { requireUser, Unauthorized } from '@/lib/session';
 import { visibleRecipesClause } from '@/lib/contributors';
 import { syncAcceptedShares } from '@/lib/shares';
+import { CUISINE_FUSION_SQL, CUISINE_MEMBER_SQL, FUSION_FILTER } from '@/lib/cuisine';
 
 export async function GET(request: NextRequest) {
   try {
@@ -66,8 +67,14 @@ export async function GET(request: NextRequest) {
     const cuisine = searchParams.get('cuisine');
     if (cuisine) {
       // Case-insensitive: FilterBar sends lowercase but DB stores Title case.
-      query += ' AND LOWER(cuisine_type) = LOWER(?)';
-      params.push(cuisine);
+      // A fusion recipe ("Italian, Chinese") turns up under each of its
+      // cuisines, and "fusion" itself means any recipe with more than one.
+      if (cuisine.toLowerCase() === FUSION_FILTER) {
+        query += ` AND ${CUISINE_FUSION_SQL}`;
+      } else {
+        query += ` AND ${CUISINE_MEMBER_SQL}`;
+        params.push(cuisine);
+      }
     }
 
     const craft = searchParams.get('craft');

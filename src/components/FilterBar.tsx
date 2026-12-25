@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import { useCookbookStore } from '@/lib/store';
 import { useCuisines } from '@/lib/useCuisines';
+import { FUSION_FILTER } from '@/lib/cuisine';
 import { useCrafts } from '@/lib/useCrafts';
 
 const difficulties = ['Easy', 'Medium', 'Hard'];
@@ -21,7 +22,7 @@ const difficulties = ['Easy', 'Medium', 'Hard'];
  * for them constantly — Mine, and the signature menu.
  */
 export default function FilterBar() {
-  const { cuisines } = useCuisines();
+  const { cuisines, hasFusion } = useCuisines();
   const { crafts } = useCrafts();
   const filters = useCookbookStore((state) => state.filters);
   const setFilters = useCookbookStore((state) => state.setFilters);
@@ -76,12 +77,25 @@ export default function FilterBar() {
           open={open}
           setOpen={setOpen}
           on={Boolean(filters.cuisine)}
-          label={label(cuisines, filters.cuisine, 'Cuisine')}
+          label={filters.cuisine === FUSION_FILTER ? 'Fusion' : label(cuisines, filters.cuisine, 'Cuisine')}
           empty={cuisines.length === 0}
         >
           <Item onClick={() => { setFilters({ cuisine: null }); setOpen(null); }} on={!filters.cuisine}>
             Any cuisine
           </Item>
+          {/* Anything naming two or more traditions. Picking one cuisine
+              below also finds the fusions it is part of. */}
+          {hasFusion && (
+            <Item
+              on={filters.cuisine === FUSION_FILTER}
+              onClick={() => {
+                setFilters({ cuisine: filters.cuisine === FUSION_FILTER ? null : FUSION_FILTER });
+                setOpen(null);
+              }}
+            >
+              Fusion
+            </Item>
+          )}
           {cuisines.map((c) => (
             <Item
               key={c}

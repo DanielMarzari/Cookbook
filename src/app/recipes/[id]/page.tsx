@@ -21,6 +21,7 @@ import VariationChips, { type ActiveVersion } from '@/components/VariationChips'
 import NoteText from '@/components/NoteText';
 import BranchDialog, { type BranchCandidate } from '@/components/BranchDialog';
 import { RecipePhoto } from '@/lib/types';
+import { cuisineLabel } from '@/lib/cuisine';
 
 interface NutritionCalculation {
   nutrition: NutritionInfo;
@@ -532,7 +533,7 @@ export default function RecipeDetailPage() {
 
       {/* Centered head */}
       <div className="text-center pt-6 md:pt-10 pb-7">
-        <p className="tag-link lowercase">{shown.cuisine_type || 'other'}</p>
+        <p className="tag-link lowercase">{cuisineLabel(shown.cuisine_type, 'other')}</p>
         <h1 className="text-[30px] md:text-[48px] leading-[1.08] tracking-[-0.02em] font-normal text-text mt-3.5 mb-3.5 max-w-[22ch] mx-auto text-balance">
           {shown.title}
         </h1>

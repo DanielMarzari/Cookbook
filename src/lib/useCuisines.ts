@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { api } from './api-client';
+import { splitCuisines } from './cuisine';
 
 /**
  * The cuisines you actually have, and nothing else.
@@ -17,6 +18,7 @@ import { api } from './api-client';
  */
 export function useCuisines() {
   const [cuisines, setCuisines] = useState<string[]>([]);
+  const [hasFusion, setHasFusion] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -26,12 +28,17 @@ export function useCuisines() {
         if (!recipes || !live) return;
         // Case-insensitive, but keep the spelling the recipes actually use.
         const seen = new Map<string, string>();
+        // A fusion recipe contributes each of its traditions, not the pair.
+        let fusion = false;
         for (const r of recipes) {
-          const c = (r.cuisine_type || '').trim();
-          if (!c || c.toLowerCase() === 'other') continue;
-          if (!seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c);
+          const list = splitCuisines(r.cuisine_type);
+          if (list.length > 1) fusion = true;
+          for (const c of list) {
+            if (!seen.has(c.toLowerCase())) seen.set(c.toLowerCase(), c);
+          }
         }
         setCuisines([...seen.values()].sort((a, b) => a.localeCompare(b)));
+        setHasFusion(fusion);
       })
       .catch(() => {
         // An empty row is better than a page that fell over.
@@ -41,5 +48,5 @@ export function useCuisines() {
     };
   }, []);
 
-  return { cuisines };
+  return { cuisines, hasFusion };
 }

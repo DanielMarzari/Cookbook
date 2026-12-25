@@ -10,6 +10,7 @@ import { formatTime } from '@/lib/utils';
 import { framingStyle } from '@/lib/image';
 import BranchCollage, { BranchTicks, familyPanes, type VariationThumb } from '@/components/BranchCollage';
 import RecipeCardPlate from '@/components/RecipeCardPlate';
+import { cuisineLabel } from '@/lib/cuisine';
 
 const STATUS_ICONS: Record<RecipeStatus, typeof Sparkles> = {
   new: Sparkles,
@@ -85,7 +86,7 @@ export default function RecipeCard({
 
   const StatusIcon = STATUS_ICONS[status];
   const tagParts = [
-    (recipe.cuisine_type || 'other').toLowerCase(),
+    cuisineLabel(recipe.cuisine_type, 'other').toLowerCase(),
     ...(isSignature ? ['signature'] : []),
   ];
   const variations: VariationThumb[] =

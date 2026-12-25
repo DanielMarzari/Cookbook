@@ -1,4 +1,5 @@
 import type { Recipe } from '@/lib/types';
+import { cuisineLabel } from '@/lib/cuisine';
 
 /**
  * What a recipe looks like before it has a photo.
@@ -37,7 +38,7 @@ function hash(s: string): number {
 
 export default function RecipeCardPlate({ recipe }: { recipe: Recipe }) {
   const p = PAPERS[hash(recipe.title || 'x') % PAPERS.length];
-  const under = [recipe.craft, recipe.cuisine_type]
+  const under = [recipe.craft, cuisineLabel(recipe.cuisine_type)]
     .filter((v) => v && v.toLowerCase() !== 'other')
     .join(' · ');
 

@@ -12,6 +12,8 @@ import QuantityInput from '@/components/QuantityInput';
 import NumberInput from '@/components/NumberInput';
 import { UNITS } from '@/lib/constants';
 import { useCuisines } from '@/lib/useCuisines';
+import CuisinePicker from '@/components/CuisinePicker';
+import { hasCuisine } from '@/lib/cuisine';
 import { usePrompt } from '@/components/Prompt';
 import { useIsOwner } from '@/components/SessionProvider';
 
@@ -52,7 +54,6 @@ export default function AddRecipePage() {
   const router = useRouter();
   const { cuisines } = useCuisines();
   const ask = usePrompt();
-  const [customCuisine, setCustomCuisine] = useState('');
   const [sourceId, setSourceId] = useState('');
   const [sourceList, setSourceList] = useState<{ id: string; name: string }[]>([]);
   useEffect(() => { api.sources.list().then((r) => setSourceList(r.sources)).catch(() => {}); }, []);
@@ -647,7 +648,10 @@ export default function AddRecipePage() {
           for (const col of autoCollections) {
             const field = col.auto_filter_field;
             const value = col.auto_filter_value?.toLowerCase();
-            if (field && value && recipeFields[field]?.toLowerCase() === value) {
+            const hit = field === 'cuisine_type'
+              ? hasCuisine(recipeFields.cuisine_type, value || '')
+              : Boolean(field && recipeFields[field]?.toLowerCase() === value);
+            if (field && value && hit) {
               await api.collectionRecipes.create({
                 collection_id: col.id,
                 recipe_id: recipeData.id,
@@ -742,48 +746,12 @@ export default function AddRecipePage() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="flex flex-col gap-2">
-                    <select
-                      name="cuisine_type"
-                      value={formData.cuisine_type === 'Other' || (!cuisines.includes(formData.cuisine_type) && formData.cuisine_type !== '') ? 'Other' : formData.cuisine_type}
-                      onChange={(e) => {
-                        if (e.target.value === 'Other') {
-                          setFormData(prev => ({ ...prev, cuisine_type: 'Other' }));
-                          setCustomCuisine('');
-                        } else {
-                          setFormData(prev => ({ ...prev, cuisine_type: e.target.value }));
-                          setCustomCuisine('');
-                        }
-                      }}
-                      className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                    >
-                      {/* Only what the cookbook has — a new one is typed, not
-                          picked out of a list of places you've never cooked. */}
-                      <option value="">Cuisine — none</option>
-                      {cuisines.map((c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      ))}
-                      <option value="Other">Add a new one…</option>
-                    </select>
-                    {(formData.cuisine_type === 'Other' || customCuisine) && (
-                      <input
-                        type="text"
-                        placeholder="Enter cuisine type..."
-                        value={customCuisine}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setCustomCuisine(val);
-                          if (val.trim()) {
-                            setFormData(prev => ({ ...prev, cuisine_type: val.trim() }));
-                          } else {
-                            setFormData(prev => ({ ...prev, cuisine_type: 'Other' }));
-                          }
-                        }}
-                        className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
-                        autoFocus
-                      />
-                    )}
+                    {/* Whose tradition — one, or several for a fusion. */}
+                    <CuisinePicker
+                      value={formData.cuisine_type === 'Other' ? '' : formData.cuisine_type}
+                      onChange={(v) => setFormData(prev => ({ ...prev, cuisine_type: v }))}
+                      yours={cuisines}
+                    />
                   </div>
 
                   <select

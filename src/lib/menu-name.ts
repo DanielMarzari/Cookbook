@@ -1,3 +1,4 @@
+import { splitCuisines } from './cuisine';
 /**
  * What a dish is called on a menu, as opposed to in the kitchen.
  *
@@ -86,8 +87,9 @@ const STAPLE =
 const STRUCTURAL =
   /\b(dough|phillo|phyllo|filo|pastry|lavash|tortilla|wrapper|crust|batter|starter|breadcrumbs?|round|chuck roast|thigh|breast|shank|mince)\b/i;
 
+// Each side of a hyphen counts as a word, so a fusion stays "Italian-Chinese".
 const titleCase = (s: string) =>
-  s.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
+  s.replace(/\w[^\s-]*/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
 
 function firstMatch(hay: string, table: [RegExp, string][]): string | null {
   for (const [re, label] of table) if (re.test(hay)) return label;
@@ -144,7 +146,8 @@ export function suggestMenuNames(input: MenuNameInput): string[] {
 
   // Cuisine before origin: cuisine is already the adjective. "Italian-Style"
   // reads; "Italy-Style" does not, and origin stores the country.
-  const place = (input.cuisine || input.origin || '').trim();
+  // A fusion reads as one hyphenated adjective: "Italian-Chinese".
+  const place = (splitCuisines(input.cuisine).join('-') || input.origin || '').trim();
   const usablePlace = place && !/^other$/i.test(place) ? titleCase(place) : null;
 
   const who = (input.sourceAuthor || input.sourceName || '').trim();

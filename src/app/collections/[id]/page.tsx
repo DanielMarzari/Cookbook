@@ -8,6 +8,7 @@ import { ArrowLeft, Plus, X, Trash2, Search, Pencil, Check, Loader } from 'lucid
 import { Collection, Recipe, RecipeIngredient } from '@/lib/types';
 import { api } from '@/lib/api-client';
 import RecipeCard from '@/components/RecipeCard';
+import { cuisineLabel } from '@/lib/cuisine';
 
 export default function CollectionDetailPage() {
   const params = useParams();
@@ -428,7 +429,7 @@ export default function CollectionDetailPage() {
                     <button key={recipe.id} onClick={() => addRecipeToCollection(recipe.id)}
                       className="w-full text-left p-3 rounded-lg border border-border hover:border-primary bg-background hover:bg-primary/5 transition-all">
                       <p className="font-medium text-text line-clamp-1">{recipe.title}</p>
-                      <p className="text-xs text-text-secondary">{recipe.cuisine_type}</p>
+                      <p className="text-xs text-text-secondary">{cuisineLabel(recipe.cuisine_type)}</p>
                     </button>
                   ))}
                 </div>

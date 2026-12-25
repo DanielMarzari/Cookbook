@@ -15,6 +15,7 @@ import { fileToResizedDataUrl } from '@/lib/photo';
 import { toast } from '@/lib/toast';
 import { UNITS, MEAL_TYPES } from '@/lib/constants';
 import { useCuisines } from '@/lib/useCuisines';
+import CuisinePicker from '@/components/CuisinePicker';
 import { useCrafts } from '@/lib/useCrafts';
 import { usePrompt } from '@/components/Prompt';
 import CascadePanel from '@/components/CascadePanel';
@@ -71,7 +72,6 @@ export default function EditRecipePage() {
   const [mealType, setMealType] = useState('');
   const [sourceId, setSourceId] = useState('');
   const [sourceList, setSourceList] = useState<{ id: string; name: string; featured: number }[]>([]);
-  const [customCuisine, setCustomCuisine] = useState('');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
   const [prepTime, setPrepTime] = useState(0);
   const [cookTime, setCookTime] = useState(0);
@@ -701,27 +701,8 @@ export default function EditRecipePage() {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col gap-2">
-                  <select
-                    value={cuisineType === 'Other' || customCuisine ? 'Other' : cuisineType}
-                    onChange={(e) => {
-                      if (e.target.value === 'Other') {
-                        setCuisineType('Other');
-                        setCustomCuisine('');
-                      } else {
-                        setCuisineType(e.target.value);
-                        setCustomCuisine('');
-                      }
-                    }}
-                    className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                  >
-                    {/* The list is the cuisines this cookbook actually has, so
-                        a new one has to be writable rather than chosen. */}
-                    <option value="">Cuisine — none</option>
-                    {cuisines.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                    <option value="Other">Add a new one…</option>
-                  </select>
+                  {/* Whose tradition — one, or several for a fusion. */}
+                  <CuisinePicker value={cuisineType} onChange={setCuisineType} yours={cuisines} />
                   {/* What kind of cooking, as opposed to whose tradition. Blank
                       is a real answer: plenty of recipes are one or the other
                       and not both. */}
@@ -735,23 +716,6 @@ export default function EditRecipePage() {
                       <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
-                  {(cuisineType === 'Other' || customCuisine) && (
-                    <input
-                      type="text"
-                      placeholder="Name the cuisine, e.g. Georgian"
-                      value={customCuisine}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setCustomCuisine(val);
-                        if (val.trim()) {
-                          setCuisineType(val.trim());
-                        } else {
-                          setCuisineType('Other');
-                        }
-                      }}
-                      className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm"
-                    />
-                  )}
                 </div>
 
                 <select
