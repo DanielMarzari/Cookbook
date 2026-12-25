@@ -167,6 +167,49 @@ export interface CopyResult {
 }
 
 /**
+ * One recipe, copied into somebody else's library: the row, its lines and its
+ * photos. Marks start clean -- not a favourite, not signature, not cooked yet,
+ * not theirs by authorship -- and origin_recipe_id points back at the original
+ * so the same recipe is never handed over twice. Returns the new id.
+ *
+ * Call inside a transaction when copying several.
+ */
+export function copyRecipeRow(sourceId: string, recipientId: string): string {
+  const db = getDb();
+  // The same list on both sides of the INSERT ... SELECT: these columns are
+  // read straight off the original row rather than bound as parameters.
+  const cols = COPIED_COLUMNS.join(', ');
+  const newId = `recipe_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `INSERT INTO recipes (id, ${cols}, created_at, updated_at, owner_id, origin_recipe_id,
+                          is_favorite, is_signature, status, is_mine)
+     SELECT ?, ${cols}, ?, ?, ?, ?, 0, 0, 'new', 0
+       FROM recipes WHERE id = ?`
+  ).run(newId, now, now, recipientId, sourceId, sourceId);
+
+  // The lines, with their ingredient links intact so nutrition resolves
+  // against the same shared library on the other side.
+  db.prepare(
+    `INSERT INTO recipe_ingredients
+       (id, recipe_id, ingredient_id, name, quantity, unit, notes, order_index, section,
+        custom_calories, custom_protein, custom_carbs, custom_fat)
+     SELECT lower(hex(randomblob(8))), ?, ingredient_id, name, quantity, unit, notes,
+            order_index, section, custom_calories, custom_protein, custom_carbs, custom_fat
+       FROM recipe_ingredients WHERE recipe_id = ? ORDER BY order_index`
+  ).run(newId, sourceId);
+
+  db.prepare(
+    `INSERT INTO recipe_photos (id, recipe_id, url, sort_order, created_at)
+     SELECT lower(hex(randomblob(8))), ?, url, sort_order, ?
+       FROM recipe_photos WHERE recipe_id = ?`
+  ).run(newId, now, sourceId);
+
+  return newId;
+}
+
+/**
  * Copy everything a share covers into another account.
  *
  * Re-openable without duplicating: a recipe already copied from the same
@@ -197,39 +240,8 @@ export function copyShareInto(share: Share, recipientId: string): CopyResult {
 
   const toCopy = sourceIds.filter((id) => !already.has(id));
 
-  // The same list on both sides of the INSERT ... SELECT: these columns are
-  // read straight off the original row rather than bound as parameters.
-  const cols = COPIED_COLUMNS.join(', ');
-
   const run = db.transaction(() => {
-    for (const sourceId of toCopy) {
-      const newId = `recipe_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`;
-      const now = new Date().toISOString();
-
-      db.prepare(
-        `INSERT INTO recipes (id, ${cols}, created_at, updated_at, owner_id, origin_recipe_id,
-                              is_favorite, is_signature, status, is_mine)
-         SELECT ?, ${cols}, ?, ?, ?, ?, 0, 0, 'new', 0
-           FROM recipes WHERE id = ?`
-      ).run(newId, now, now, recipientId, sourceId, sourceId);
-
-      // The lines, with their ingredient links intact so nutrition resolves
-      // against the same shared library on the other side.
-      db.prepare(
-        `INSERT INTO recipe_ingredients
-           (id, recipe_id, ingredient_id, name, quantity, unit, notes, order_index, section,
-            custom_calories, custom_protein, custom_carbs, custom_fat)
-         SELECT lower(hex(randomblob(8))), ?, ingredient_id, name, quantity, unit, notes,
-                order_index, section, custom_calories, custom_protein, custom_carbs, custom_fat
-           FROM recipe_ingredients WHERE recipe_id = ? ORDER BY order_index`
-      ).run(newId, sourceId);
-
-      db.prepare(
-        `INSERT INTO recipe_photos (id, recipe_id, url, sort_order, created_at)
-         SELECT lower(hex(randomblob(8))), ?, url, sort_order, ?
-           FROM recipe_photos WHERE recipe_id = ?`
-      ).run(newId, now, sourceId);
-    }
+    for (const sourceId of toCopy) copyRecipeRow(sourceId, recipientId);
   });
   run();
 

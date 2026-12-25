@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation';
-import { getSharedRecipe, type SharedRecipe } from '@/lib/recipe-share';
+import { getSharedRecipe, shareStanding, type SharedRecipe } from '@/lib/recipe-share';
+import { getSessionUser } from '@/lib/session';
+import SaveSharedRecipe from '@/components/SaveSharedRecipe';
 import { formatQuantity } from '@/lib/units';
 import './print.css';
 
@@ -66,6 +68,13 @@ export default async function SharedRecipePage({
   // nothing about whether they were close.
   if (!recipe) notFound();
 
+  // A reader who is signed in may keep a copy; a guest sees the page exactly
+  // as before, with nothing that hints at an account. The author sees nothing
+  // either -- it is already theirs.
+  const viewer = await getSessionUser();
+  const standing = viewer ? shareStanding(token, viewer.id) : null;
+  const canSave = standing && standing.kind !== 'own';
+
   const ingredientGroups = grouped(recipe.ingredients);
   const stepGroups = grouped(recipe.instructions);
   const meta = facts(recipe);
@@ -75,6 +84,9 @@ export default async function SharedRecipePage({
 
   return (
     <div className="sheet-wrap">
+      {canSave ? (
+        <SaveSharedRecipe token={token} savedId={standing.kind === 'saved' ? standing.recipeId : null} />
+      ) : null}
       <article className="sheet">
         <header className="s-head">
           {recipe.image_url ? (
@@ -156,8 +168,8 @@ export default async function SharedRecipePage({
               </>
             ) : null}
           </span>
-          {/* Nothing here is interactive, so the only control is the one that
-              turns the page into paper. It takes itself out of the print. */}
+          {/* The one control on the sheet itself is the one that turns the
+              page into paper. It takes itself out of the print. */}
           <PrintButton />
         </footer>
       </article>

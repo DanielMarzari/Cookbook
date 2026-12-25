@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import { getDb } from '@/lib/db';
+import { copyRecipeRow } from '@/lib/shares';
 import type { InstructionStep, Recipe, RecipeIngredient } from '@/lib/types';
 
 /**
@@ -135,4 +136,45 @@ export function getSharedRecipe(token: string): SharedRecipe | null {
     photo,
     collections,
   };
+}
+
+/**
+ * Where a signed-in reader stands with a shared recipe: it is theirs already
+ * (they wrote it), they have saved a copy (and which one), or they could.
+ * Null when the link does not resolve.
+ */
+export function shareStanding(
+  token: string,
+  userId: string
+): { kind: 'own' } | { kind: 'saved'; recipeId: string } | { kind: 'available' } | null {
+  if (!token) return null;
+  const db = getDb();
+  const source = db
+    .prepare('SELECT id, owner_id FROM recipes WHERE share_token = ?')
+    .get(token) as { id: string; owner_id: string } | undefined;
+  if (!source) return null;
+  if (source.owner_id === userId) return { kind: 'own' };
+  const copy = db
+    .prepare('SELECT id FROM recipes WHERE owner_id = ? AND origin_recipe_id = ? ORDER BY created_at LIMIT 1')
+    .get(userId, source.id) as { id: string } | undefined;
+  return copy ? { kind: 'saved', recipeId: copy.id } : { kind: 'available' };
+}
+
+/**
+ * Put a copy of a shared recipe in the reader's own library. Saving twice
+ * hands back the copy already made rather than a second one -- and never
+ * overwrites it, since they may have changed it since.
+ */
+export function saveSharedRecipe(
+  token: string,
+  userId: string
+): { recipeId: string; created: boolean } | { error: 'not_found' | 'own' } {
+  const standing = shareStanding(token, userId);
+  if (!standing) return { error: 'not_found' };
+  if (standing.kind === 'own') return { error: 'own' };
+  if (standing.kind === 'saved') return { recipeId: standing.recipeId, created: false };
+  const source = getDb()
+    .prepare('SELECT id FROM recipes WHERE share_token = ?')
+    .get(token) as { id: string };
+  return { recipeId: copyRecipeRow(source.id, userId), created: true };
 }

@@ -179,6 +179,36 @@
 }
 .s-print button:hover { background: var(--band); color: #fff; }
 
+/* ── keep a copy (signed-in readers only) ────────────────── */
+
+.s-save {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  max-width: 8.5in;
+  margin: 0 auto 14px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.s-save button,
+.s-save a {
+  font: inherit;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  background: var(--band);
+  border: 1px solid var(--band);
+  color: #fff;
+  padding: 7px 14px;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.s-save a { background: none; color: var(--band); }
+.s-save button:disabled { opacity: 0.6; cursor: default; }
+.s-save-err { color: #b3261e; }
+
 /* ── paper ───────────────────────────────────────────────── */
 
 /* Margins belong to the page, not the sheet: a long recipe runs onto a second
@@ -192,7 +222,7 @@
   .s-band { padding-left: 18px; padding-right: 18px; }
   .s-body { padding: 20px 0 0; }
   .s-foot { margin: 0; padding-bottom: 0; }
-  .s-print { display: none !important; }
+  .s-print, .s-save { display: none !important; }
   h1, h2, h3 { break-after: avoid; }
   /* Keep the band, the tile and the photograph — the point of this is colour. */
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
