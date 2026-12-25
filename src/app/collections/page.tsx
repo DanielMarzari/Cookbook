@@ -8,6 +8,7 @@ import { Collection } from '@/lib/types';
 import { api } from '@/lib/api-client';
 import { toast } from '@/lib/toast';
 import { extractCover } from '@/lib/book-cover';
+import { useIsOwner } from '@/components/SessionProvider';
 
 type Book = Awaited<ReturnType<typeof api.books.list>>[number];
 
@@ -16,6 +17,11 @@ const SPINES = ['#3f4a3a', '#4a3f3a', '#3a444a', '#463a4a', '#4a463a', '#3a4a45'
 const spineOf = (id: string) => SPINES[[...id].reduce((h, c) => (h + c.charCodeAt(0)) % SPINES.length, 0)];
 
 export default function CookbooksPage() {
+  // Cookbooks are everyone's; the shelf of scanned books is the owner's. A
+  // member's page is the collections half alone -- it does not ask for the
+  // books and does not offer to import one, rather than showing a control
+  // that would be refused.
+  const isOwner = useIsOwner();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [books, setBooks] = useState<Book[]>([]);
@@ -30,7 +36,10 @@ export default function CookbooksPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const [cols, bks] = await Promise.all([api.collections.list().catch(() => []), api.books.list().catch(() => [])]);
+      const [cols, bks] = await Promise.all([
+        api.collections.list().catch(() => []),
+        isOwner ? api.books.list().catch(() => []) : Promise.resolve([]),
+      ]);
       setCollections(cols || []);
       setBooks(bks || []);
       const c: Record<string, number> = {};
@@ -87,14 +96,17 @@ export default function CookbooksPage() {
         <p className="text-[11px] uppercase tracking-[0.16em] text-text-secondary mb-3">Your shelf</p>
         <h1 className="text-[34px] md:text-[52px] leading-[1.02] tracking-[-0.02em] font-normal text-text mb-4">Cookbooks</h1>
         <p className="text-[16px] leading-[1.6] text-[#3A3A3A] max-w-[64ch]">
-          Your own collections of recipes and the PDF/EPUB cookbooks you&rsquo;ve imported — all on one shelf. Open a blank
-          book to start a new one, or import a book you own.
+          {isOwner
+            ? 'Your own collections of recipes and the PDF/EPUB cookbooks you’ve imported — all on one shelf. Open a blank book to start a new one, or import a book you own.'
+            : 'Your own collections of recipes, on one shelf. Open a blank book to start a new one and gather recipes into it.'}
         </p>
-        <p className="text-[13.5px] text-text-secondary mt-4">
-          Every recipe also belongs to a{' '}
-          <Link href="/sources" className="tlink text-text">source</Link>{' '}
-          — who it came from, and which of them lead the home shelf.
-        </p>
+        {isOwner && (
+          <p className="text-[13.5px] text-text-secondary mt-4">
+            Every recipe also belongs to a{' '}
+            <Link href="/sources" className="tlink text-text">source</Link>{' '}
+            — who it came from, and which of them lead the home shelf.
+          </p>
+        )}
       </div>
 
       {loading ? (
@@ -112,6 +124,7 @@ export default function CookbooksPage() {
             <p className="text-[12px] text-text-secondary mt-2">a collection of your recipes</p>
           </button>
 
+          {isOwner && (
           <button onClick={() => fileRef.current?.click()} disabled={uploading} className="group text-left">
             <div className="aspect-[3/4] border border-dashed border-border grid place-items-center hover:border-text transition-colors">
               <div className="text-center text-text-secondary group-hover:text-text">
@@ -121,6 +134,7 @@ export default function CookbooksPage() {
             </div>
             <p className="text-[12px] text-text-secondary mt-2">a PDF or EPUB you own</p>
           </button>
+          )}
 
           {/* imported books */}
           {books.map((b) => (

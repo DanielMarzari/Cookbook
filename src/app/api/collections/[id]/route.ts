@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { Collection } from '@/lib/types';
+import { ownsCollection } from '@/lib/guard';
 
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  // A cookbook you do not own does not exist as far as you are concerned --
+  // 404 rather than 403, so the refusal does not confirm what is there.
+  const denied = await ownsCollection(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const stmt = db.prepare('SELECT * FROM collections WHERE id = ?');
@@ -24,6 +29,10 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  // A cookbook you do not own does not exist as far as you are concerned --
+  // 404 rather than 403, so the refusal does not confirm what is there.
+  const denied = await ownsCollection(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const body = await request.json();
@@ -65,6 +74,10 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  // A cookbook you do not own does not exist as far as you are concerned --
+  // 404 rather than 403, so the refusal does not confirm what is there.
+  const denied = await ownsCollection(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     db.prepare('DELETE FROM collection_recipes WHERE collection_id = ?').run(id);

@@ -57,3 +57,27 @@ export async function ownsRecipe(recipeId: string): Promise<boolean> {
   if (row.owner_id === null) return user.role === 'owner';
   return row.owner_id === user.id;
 }
+
+/**
+ * The same bargain as `denyUnlessMine`, for a cookbook.
+ *
+ * Returns the refusal, or nothing — so a caller who forgets to use the result
+ * gets a type error rather than an open door.
+ */
+export async function ownsCollection(collectionId: string): Promise<NextResponse | null> {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const row = getDb()
+    .prepare('SELECT owner_id FROM collections WHERE id = ?')
+    .get(collectionId) as { owner_id: string | null } | undefined;
+
+  // A row with no owner resolves only for the owner account, so nothing can be
+  // inherited by accident of when a migration happened to run.
+  if (!row || (row.owner_id ?? null) !== user.id) {
+    if (!row || row.owner_id !== null || user.role !== 'owner') {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+  }
+  return null;
+}

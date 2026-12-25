@@ -32,7 +32,6 @@ const OWNER_ONLY = [
   '/techniques',
   '/canon',
   '/ingredients',
-  '/collections',
   '/inspiration',
   '/sources',
   '/books',
@@ -41,8 +40,6 @@ const OWNER_ONLY = [
   '/api/flavor',
   '/api/techniques',
   '/api/user-technique-skills',
-  '/api/collections',
-  '/api/collection-recipes',
   '/api/books',
   '/api/ideas',
   '/api/todos',
@@ -72,6 +69,12 @@ function isOwnerOnly(pathname: string, method: string): boolean {
   // attribution, so everyone has to be able to read it. Only the owner curates
   // it; the /sources page itself stays owner-only above.
   if (underPrefix(pathname, '/api/sources') && method !== 'GET') return true;
+
+  // Cookbooks are open to everyone -- making one and collecting recipes into
+  // it is ordinary use, and each account's cookbooks hold only their own
+  // recipes. Scanned books are not: importing a PDF is the owner's, and the
+  // shelf it fills lives behind /api/books above.
+  if (underPrefix(pathname, '/api/recipes/import-pdf')) return true;
 
   return false;
 }

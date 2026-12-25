@@ -48,7 +48,7 @@ const navItems = [
 //
 // The proxy enforces this; the nav only agrees with it. Filtering here is so a
 // member is not shown a door that opens onto a redirect.
-const MEMBER_HREFS = new Set(['/', '/planner', '/events', '/charcuterie', '/grocery']);
+const MEMBER_HREFS = new Set(['/', '/planner', '/events', '/charcuterie', '/grocery', '/collections']);
 
 export default function Navigation({
   role = 'owner',
