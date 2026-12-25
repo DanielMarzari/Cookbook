@@ -84,7 +84,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     });
 
     return NextResponse.json({
-      base,
+      // The base carries its own lines and steps too, the same shape as a
+      // variation. Without them, picking Base from a page opened on a variation
+      // rendered an empty ingredient list and no method -- the switcher builds
+      // the version from this object, not from `baseIngredients`.
+      base: { ...base, ingredients: baseIngredients, instructions: parseSteps(base.id), changedKeys: [] },
       baseIngredients,
       variations: members,
       // handy for the home grid: is this a branched recipe at all?

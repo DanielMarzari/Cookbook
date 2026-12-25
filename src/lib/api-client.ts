@@ -71,7 +71,11 @@ export const api = {
       fetchJson<{ ok: boolean; recipeId: string }>('/api/recipes/archive', { method: 'POST', body: { archiveId } }),
     family: (id: string) =>
       fetchJson<{
-        base: FamilyMember;
+        base: FamilyMember & {
+          ingredients: { name: string; quantity: number; unit: string; section: string | null }[];
+          instructions: InstructionStep[];
+          changedKeys: string[];
+        };
         baseIngredients: { name: string; quantity: number; unit: string; section: string | null }[];
         variations: (FamilyMember & {
           ingredients: { name: string; quantity: number; unit: string; section: string | null; ingredient_id: string | null; custom_calories: number | null; custom_protein: number | null; custom_carbs: number | null; custom_fat: number | null }[];
