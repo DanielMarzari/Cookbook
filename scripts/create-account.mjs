@@ -11,11 +11,16 @@
 //
 // Usage:
 //   node scripts/create-account.mjs --db=cookbook.local.db --username=dmarzari \
-//     --display="D Marzari" --role=owner [--password=...]
+//     --display="D Marzari" --role=owner [--password=... | --password-file=...]
+//
+// Prefer --password-file on a shared machine. An argument is visible to anyone
+// who can run `ps` while this is working, and it lands in the shell's history;
+// a file can be given mode 600 and deleted afterwards.
 //
 // Prints the password on the last line. Nothing else prints it, and it is not
 // recoverable afterwards -- only its hash is stored.
 import Database from 'better-sqlite3';
+import { readFileSync } from 'fs';
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'crypto';
 
 const KEY_LENGTH = 64;
@@ -55,7 +60,16 @@ function verifyPassword(password, stored) {
 }
 
 const username = normalizeUsername(rawUsername);
-const password = args.password || randomBytes(18).toString('base64url');
+const password =
+  args.password ||
+  (args['password-file']
+    ? readFileSync(args['password-file'], 'utf8').replace(/\r?\n$/, '')
+    : randomBytes(18).toString('base64url'));
+
+if (!password) {
+  console.error('The password file is empty.');
+  process.exit(1);
+}
 
 const hash = hashPassword(password);
 if (!verifyPassword(password, hash) || verifyPassword(`${password}x`, hash)) {
