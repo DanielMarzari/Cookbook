@@ -213,6 +213,9 @@ export function getDb(): Database.Database {
     // on a copy received through a share it names the original; on a version
     // sent back it names the copy the version was made from. Always "the
     // recipe this one was made from".
+    // Tokens minted before this moment stop resolving, so changing a password
+    // signs out everywhere else. Null until somebody changes one.
+    ensureColumn(db, 'users', 'sessions_valid_from', 'TEXT');
     ensureColumn(db, 'recipes', 'origin_recipe_id', 'TEXT');
     // Who sent this version. Stored rather than derived through
     // origin_recipe_id so hiding somebody's contributions is a plain column

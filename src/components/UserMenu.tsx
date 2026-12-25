@@ -58,6 +58,14 @@ export default function UserMenu({ name, role }: { name: string; role: 'owner' |
       {open && (
         <div className="absolute right-0 top-full mt-2 min-w-[11rem] bg-white border border-border shadow-sm">
           <p className="px-4 py-3 text-sm text-text border-b border-border truncate">{name}</p>
+          {/* Everyone's own details -- name, username, password. */}
+          <Link
+            href="/profile"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-2.5 text-sm text-text hover:bg-background transition-colors"
+          >
+            Your account
+          </Link>
           {role === 'owner' && (
             <Link
               href="/accounts"

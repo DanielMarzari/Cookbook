@@ -29,6 +29,18 @@ export interface SessionUser {
   role: Role;
 }
 
+/**
+ * What a token actually says, including when it was minted.
+ *
+ * The time rides along so a caller with database access can refuse tokens
+ * older than an account's last password change. The edge cannot do that check
+ * -- it has no database -- which is exactly why the claim carries the raw
+ * material rather than a verdict.
+ */
+export interface SessionClaim extends SessionUser {
+  issuedAt: number;
+}
+
 /** Signing secret. Falls back to AUTH_PASSWORD so no new env var is required. */
 export function getAuthSecret(): string | undefined {
   return process.env.AUTH_SECRET || process.env.AUTH_PASSWORD;
@@ -77,7 +89,7 @@ export async function readSession(
   secret: string | undefined,
   token: string | undefined,
   maxAgeMs: number = THIRTY_DAYS_MS
-): Promise<SessionUser | null> {
+): Promise<SessionClaim | null> {
   if (!secret || !token) return null;
 
   const lastDot = token.lastIndexOf('.');
@@ -101,7 +113,7 @@ export async function readSession(
 
   if (!id || !isRole(role)) return null;
 
-  return { id, role };
+  return { id, role, issuedAt };
 }
 
 /** Does the cookie hold up at all, never mind who it is. */

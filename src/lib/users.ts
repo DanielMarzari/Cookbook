@@ -172,3 +172,114 @@ export function authenticate(username: string, password: string): User | null {
 export function deleteUser(userId: string): void {
   getDb().prepare("DELETE FROM users WHERE id = ? AND role != 'owner'").run(userId);
 }
+
+/** Thrown when a change is refused for a reason worth showing the person. */
+export class ProfileError extends Error {
+  constructor(message: string, public status = 400) {
+    super(message);
+    this.name = 'ProfileError';
+  }
+}
+
+/**
+ * Change your own display name.
+ *
+ * Free of a password check: a display name is a label, and getting it wrong
+ * costs nothing but a second edit. The username and the password are a
+ * different matter, and ask below.
+ */
+export function setDisplayName(userId: string, displayName: string): User {
+  const name = (displayName || '').trim();
+  if (!name) throw new ProfileError('A name is needed.');
+  if (name.length > 60) throw new ProfileError('That name is too long.');
+  getDb().prepare('UPDATE users SET display_name = ? WHERE id = ?').run(name, userId);
+  const user = getUserById(userId);
+  if (!user) throw new ProfileError('No such account.', 404);
+  return user;
+}
+
+/**
+ * Change your own username.
+ *
+ * Asks for the current password, because the username is how you sign in:
+ * someone at a borrowed screen could otherwise change the name its owner
+ * types and leave them locked out of an account that still works.
+ *
+ * Sessions survive it — a token carries the account's id, never its name —
+ * so changing this does not sign anybody out.
+ */
+export function setUsername(userId: string, rawUsername: string, currentPassword: string): User {
+  const row = getDb()
+    .prepare('SELECT password_hash FROM users WHERE id = ?')
+    .get(userId) as { password_hash: string } | undefined;
+  if (!row) throw new ProfileError('No such account.', 404);
+  if (!verifyPassword(currentPassword, row.password_hash)) {
+    throw new ProfileError('That is not your current password.', 403);
+  }
+
+  const username = normalizeUsername(rawUsername);
+  if (!username) throw new ProfileError('A username is needed.');
+  if (username.length < 2) throw new ProfileError('That username is too short.');
+  if (username.length > 40) throw new ProfileError('That username is too long.');
+  if (!/^[a-z0-9._-]+$/.test(username)) {
+    throw new ProfileError('Use letters, numbers, full stops, dashes or underscores.');
+  }
+
+  const taken = getUserByUsername(username);
+  if (taken && taken.id !== userId) throw new ProfileError('That username is taken.', 409);
+
+  getDb().prepare('UPDATE users SET username = ? WHERE id = ?').run(username, userId);
+  const user = getUserById(userId);
+  if (!user) throw new ProfileError('No such account.', 404);
+  return user;
+}
+
+/**
+ * Change your own password.
+ *
+ * The current one is required. Without it, an unattended open session is
+ * enough to take an account over permanently, which is a far worse outcome
+ * than the one leaving a screen unlocked usually earns.
+ *
+ * Every other session is cut off: `sessions_valid_from` moves to now, and a
+ * token minted before that stops resolving. The caller's own session is
+ * re-issued in the same response, so changing your password signs out the
+ * other places you were signed in and not the one you are sitting at — which
+ * is the whole reason people change a password in a hurry.
+ */
+export function changePassword(userId: string, currentPassword: string, next: string): User {
+  const row = getDb()
+    .prepare('SELECT password_hash FROM users WHERE id = ?')
+    .get(userId) as { password_hash: string } | undefined;
+  if (!row) throw new ProfileError('No such account.', 404);
+  if (!verifyPassword(currentPassword, row.password_hash)) {
+    throw new ProfileError('That is not your current password.', 403);
+  }
+  if (!next || next.length < 8) {
+    throw new ProfileError('A new password needs at least 8 characters.');
+  }
+  if (next === currentPassword) {
+    throw new ProfileError('That is the password you already have.');
+  }
+
+  getDb()
+    .prepare('UPDATE users SET password_hash = ?, sessions_valid_from = ? WHERE id = ?')
+    .run(hashPassword(next), new Date().toISOString(), userId);
+
+  const user = getUserById(userId);
+  if (!user) throw new ProfileError('No such account.', 404);
+  return user;
+}
+
+/**
+ * The moment before which this account's tokens no longer count.
+ *
+ * Null for an account that has never changed its password, which is the
+ * common case and costs nothing to check.
+ */
+export function sessionsValidFrom(userId: string): string | null {
+  const row = getDb()
+    .prepare('SELECT sessions_valid_from FROM users WHERE id = ?')
+    .get(userId) as { sessions_valid_from: string | null } | undefined;
+  return row?.sessions_valid_from ?? null;
+}

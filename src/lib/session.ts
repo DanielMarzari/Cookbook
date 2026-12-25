@@ -7,8 +7,8 @@
  * proxy must NOT — it runs on the edge and cannot open SQLite.
  */
 import { cookies } from 'next/headers';
-import { getAuthSecret, readSession, type Role, type SessionUser } from '@/lib/auth';
-import { getOwner, getUserById, type User } from '@/lib/users';
+import { getAuthSecret, readSession, type Role, type SessionClaim, type SessionUser } from '@/lib/auth';
+import { getOwner, getUserById, sessionsValidFrom, type User } from '@/lib/users';
 
 export type { Role, SessionUser };
 
@@ -24,7 +24,7 @@ export type { Role, SessionUser };
 const DEV_OPEN = process.env.NODE_ENV === 'development';
 
 /** The signed cookie's claim, before the database is consulted. */
-export async function getSessionClaim(): Promise<SessionUser | null> {
+export async function getSessionClaim(): Promise<SessionClaim | null> {
   const token = (await cookies()).get('session_token')?.value;
   return readSession(getAuthSecret(), token);
 }
@@ -40,10 +40,30 @@ export async function getSessionUser(): Promise<User | null> {
   const claim = await getSessionClaim();
   if (claim) {
     const user = getUserById(claim.id);
-    if (user) return user;
+    // A token minted before the account's last password change is spent. This
+    // is the check the edge cannot make, and it is why changing a password
+    // actually signs the other places out rather than only changing what the
+    // next sign-in asks for.
+    if (user && !tokenPredatesPasswordChange(claim)) return user;
   }
   if (DEV_OPEN) return getOwner();
   return null;
+}
+
+/**
+ * True when this token was minted before the account's password last changed.
+ *
+ * A second of slack: the token's time and the stored moment are written by the
+ * same request when a password change re-issues the cookie, and rounding
+ * between them should not sign somebody out of the session they are sitting
+ * in.
+ */
+function tokenPredatesPasswordChange(claim: SessionClaim): boolean {
+  const validFrom = sessionsValidFrom(claim.id);
+  if (!validFrom) return false;
+  const cutoff = Date.parse(validFrom);
+  if (!Number.isFinite(cutoff)) return false;
+  return claim.issuedAt < cutoff - 1000;
 }
 
 /** For routes that must have somebody behind them. Throws, caught as a 401. */
