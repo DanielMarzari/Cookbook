@@ -43,12 +43,14 @@ const OWNER_ONLY = [
   '/api/user-technique-skills',
   '/api/collections',
   '/api/collection-recipes',
-  '/api/sources',
   '/api/books',
   '/api/ideas',
   '/api/todos',
   '/api/farms',
   '/api/invites',
+  // Minting and revoking shares is the owner's. Taking a copy of one is not,
+  // and lives at /api/accept-share so that this prefix can stay absolute.
+  '/api/shares',
   '/api/accounts',
 ];
 
@@ -64,6 +66,12 @@ function isOwnerOnly(pathname: string, method: string): boolean {
   // ingredient library, and the recipe editor searches it, so reading it has to
   // stay open to everyone. Changing it does not: the library is the owner's.
   if (underPrefix(pathname, '/api/ingredients') && method !== 'GET') return true;
+
+  // Same bargain for the source list. It is shared vocabulary -- the names a
+  // recipe is attributed to -- and a copied family recipe keeps its
+  // attribution, so everyone has to be able to read it. Only the owner curates
+  // it; the /sources page itself stays owner-only above.
+  if (underPrefix(pathname, '/api/sources') && method !== 'GET') return true;
 
   return false;
 }
@@ -127,7 +135,11 @@ export async function proxy(request: NextRequest) {
     if (pathname.startsWith('/api/')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    return NextResponse.redirect(new URL('/login', request.url));
+    // Carry where they were going, so a link someone was sent still lands
+    // after they sign in instead of dumping them on the home page.
+    const login = new URL('/login', request.url);
+    login.searchParams.set('next', pathname + request.nextUrl.search);
+    return NextResponse.redirect(login);
   }
 
   if (session.role !== 'owner' && isOwnerOnly(pathname, request.method)) {

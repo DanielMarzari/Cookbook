@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api } from '@/lib/api-client';
 import { cap } from '@/lib/flavor';
 import FlavorWheel from '@/components/FlavorWheel';
+import { useIsOwner } from '@/components/SessionProvider';
 
 type Data = Awaited<ReturnType<typeof api.flavor.recipeHarmony>>;
 
@@ -14,12 +15,19 @@ type Data = Awaited<ReturnType<typeof api.flavor.recipeHarmony>>;
 export default function RecipeFlavorCard({ recipeId }: { recipeId: string }) {
   const [d, setD] = useState<Data | null>(null);
   const [families, setFamilies] = useState<string[]>([]);
+  // The Flavor Lab is the owner's. An invited account has no way into it, so
+  // this panel does not ask -- asking and being refused leaves a hole in the
+  // page and a pair of 403s in the console, which is a worse answer than
+  // simply not being there.
+  const isOwner = useIsOwner();
 
   useEffect(() => {
+    if (!isOwner) return;
     api.flavor.recipeHarmony(recipeId).then(setD).catch(() => setD(null));
     api.flavor.notesList().then((n) => setFamilies(n.families || [])).catch(() => {});
-  }, [recipeId]);
+  }, [recipeId, isOwner]);
 
+  if (!isOwner) return null;
   if (!d || !d.merged || d.ingredients.length < 2 || d.harmony === 0) return null;
 
   // Only claim a proportion when the recipe actually gave us amounts to weigh —

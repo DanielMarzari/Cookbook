@@ -209,6 +209,12 @@ export function getDb(): Database.Database {
     // Whose row is it. Added last, so every table it names already exists --
     // including the charcuterie, dinners and ideas tables, which come from
     // their own schema files above.
+    // The recipe this one was copied from, whichever direction it travelled:
+    // on a copy received through a share it names the original; on a version
+    // sent back it names the copy the version was made from. Always "the
+    // recipe this one was made from".
+    ensureColumn(db, 'recipes', 'origin_recipe_id', 'TEXT');
+    db.exec('CREATE INDEX IF NOT EXISTS idx_recipes_origin ON recipes(origin_recipe_id)');
     ensureColumn(db, 'recipe_archive', 'owner_id', 'TEXT');
     ensureOwnerColumns(db);
     // Everything written before accounts existed belongs to the owner. Fills

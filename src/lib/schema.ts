@@ -46,6 +46,25 @@ CREATE TABLE IF NOT EXISTS invites (
   accepted_by TEXT
 );
 
+-- A cookbook or a source handed to somebody else.
+--
+-- Unlike an invitation, this is NOT spent on use: a share stays open so the
+-- same link can be reopened later and pick up recipes added since. It is the
+-- owner pulling it (revoked_at) that closes it.
+--
+-- What crosses is a COPY. The recipes that land in the other account are their
+-- own rows, theirs to change, and nothing that happens to them afterwards
+-- reaches back here on its own.
+CREATE TABLE IF NOT EXISTS shares (
+  token TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,            -- collection | source
+  subject_id TEXT NOT NULL,      -- which cookbook, or which source
+  created_by TEXT,
+  created_at TEXT,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_shares_subject ON shares(kind, subject_id);
+
 CREATE TABLE IF NOT EXISTS recipes (
   id TEXT PRIMARY KEY,
   title TEXT,

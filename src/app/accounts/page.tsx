@@ -3,6 +3,7 @@ import AccountsManager from '@/components/AccountsManager';
 import { listInvites } from '@/lib/invites';
 import { getSessionUser } from '@/lib/session';
 import { listUsers } from '@/lib/users';
+import { listShares, shareableSubjects, subjectName } from '@/lib/shares';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,7 +27,15 @@ export default async function AccountsPage() {
         </p>
       </header>
 
-      <AccountsManager accounts={listUsers()} invites={listInvites()} />
+      <AccountsManager
+        accounts={listUsers()}
+        invites={listInvites()}
+        subjects={shareableSubjects(user.id)}
+        shares={listShares(user.id).map((sh) => ({
+          ...sh,
+          name: subjectName(sh.kind, sh.subject_id) || 'Gone',
+        }))}
+      />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import Navigation from "@/components/Navigation";
 import Toaster from "@/components/Toaster";
 import { PromptProvider } from "@/components/Prompt";
 import { getSessionUser } from "@/lib/session";
+import { SessionProvider } from "@/components/SessionProvider";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -34,6 +35,12 @@ export default async function RootLayout({
   return (
     <html lang="en" className="antialiased">
       <body className="min-h-screen flex flex-col bg-background text-text">
+        <SessionProvider
+          value={{
+            role: user?.role ?? 'owner',
+            displayName: user?.display_name || user?.username || '',
+          }}
+        >
         <PromptProvider>
           {/* Top header (all sizes) + mobile bottom bar */}
           <Navigation
@@ -48,6 +55,7 @@ export default async function RootLayout({
 
           <Toaster />
         </PromptProvider>
+        </SessionProvider>
       </body>
     </html>
   );

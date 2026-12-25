@@ -103,6 +103,10 @@ export interface Recipe {
   yield_quantity?: number;
   yield_unit?: string;
   parent_recipe_id?: string | null; // set on a variation; null/absent on a base
+  // The recipe this one was made from, in whichever direction it travelled: on
+  // a copy received through a share it names the original; on a version sent
+  // back it names the copy. Always "the recipe this one was made from".
+  origin_recipe_id?: string | null;
   variation_of_label?: string | null; // the short label for a branch, e.g. "honey"
   variation_count?: number; // bases only: how many variations hang off this recipe
   meal_type?: string | null; // breakfast / dinner / hors d'oeuvre …

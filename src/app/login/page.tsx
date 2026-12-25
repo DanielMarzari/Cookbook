@@ -2,8 +2,24 @@
 
 import { useState } from 'react';
 import { AlertCircle } from 'lucide-react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense } from 'react';
 
-export default function LoginPage() {
+/**
+ * Where to go after signing in.
+ *
+ * Only a path on this site, and never one starting with "//" -- that is a
+ * protocol-relative URL, and honouring it would turn the login page into an
+ * open redirect that sends people to someone else's host wearing this one's
+ * address.
+ */
+function safeNext(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/';
+  return raw;
+}
+
+function LoginForm() {
+  const next = safeNext(useSearchParams().get('next'));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -29,7 +45,7 @@ export default function LoginPage() {
       }
 
       // Full page reload ensures the new cookie is sent on the next request
-      window.location.href = '/';
+      window.location.href = next;
     } catch (err) {
       setError('Could not reach the server. Try again.');
       console.error('Login error:', err);
@@ -102,5 +118,14 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  // useSearchParams needs a Suspense boundary above it.
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
   );
 }

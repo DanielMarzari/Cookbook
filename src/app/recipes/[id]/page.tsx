@@ -14,6 +14,7 @@ import { convertUnitToGrams, convertMeasure, formatQuantity, scaleMeasure, type 
 import { framingStyle } from '@/lib/image';
 import CookLogSection from '@/components/CookLogSection';
 import ShareRecipe from '@/components/ShareRecipe';
+import SendVersionBack from '@/components/SendVersionBack';
 import PhotoGallery from '@/components/PhotoGallery';
 import RecipeFlavorCard from '@/components/RecipeFlavorCard';
 import VariationChips, { type ActiveVersion } from '@/components/VariationChips';
@@ -535,6 +536,8 @@ export default function RecipeDetailPage() {
           </button>
           <button onClick={() => router.push(`/recipes/${shownId}/edit`)} className="tlink text-text-secondary hover:text-text">Edit</button>
           <ShareRecipe recipeId={shownId} title={recipe.title} />
+          {/* Only on a copy that came from somebody else's cookbook. */}
+          {recipe.origin_recipe_id && <SendVersionBack recipeId={shownId} />}
           <button onClick={handleDuplicateRecipe} disabled={duplicating} className="tlink text-text-secondary hover:text-text disabled:opacity-50">
             {duplicating ? 'Duplicating…' : 'Duplicate'}
           </button>

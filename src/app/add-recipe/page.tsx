@@ -11,6 +11,7 @@ import { toFraction, titleCaseIngredient } from '@/lib/utils';
 import { UNITS } from '@/lib/constants';
 import { useCuisines } from '@/lib/useCuisines';
 import { usePrompt } from '@/components/Prompt';
+import { useIsOwner } from '@/components/SessionProvider';
 
 interface FormIngredientItem {
   name: string;
@@ -45,6 +46,7 @@ interface FormRecipe {
 
 
 export default function AddRecipePage() {
+  const isOwner = useIsOwner();
   const router = useRouter();
   const { cuisines } = useCuisines();
   const ask = usePrompt();
@@ -626,9 +628,12 @@ export default function AddRecipePage() {
         }
       }
 
-      // Auto-add to collections with matching filters
+      // Auto-add to collections with matching filters.
+      //
+      // Cookbooks are the owner's; an invited account has none, so there is
+      // nothing here to file into and no reason to ask.
       try {
-        const autoCollections = await api.collections.list();
+        const autoCollections = isOwner ? await api.collections.list() : null;
 
         if (autoCollections) {
           const recipeFields: Record<string, string> = {
