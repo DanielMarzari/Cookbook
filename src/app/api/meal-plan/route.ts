@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
     const start = searchParams.get('start');
@@ -14,9 +20,12 @@ export async function GET(request: NextRequest) {
       FROM meal_plan mp
       LEFT JOIN recipes r ON r.id = mp.recipe_id
     `;
-    const params: string[] = [];
+    // The owner clause is part of the base query, not an optional extra, so the
+    // date filter below can only ever narrow what is already yours.
+    query += ' WHERE mp.owner_id = ?';
+    const params: string[] = [user.id];
     if (start && end) {
-      query += ' WHERE mp.date >= ? AND mp.date <= ?';
+      query += ' AND mp.date >= ? AND mp.date <= ?';
       params.push(start, end);
     }
     query += ' ORDER BY mp.date ASC, mp.created_at ASC';
@@ -31,6 +40,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
 
@@ -42,9 +53,9 @@ export async function POST(request: NextRequest) {
     const now = new Date().toISOString();
 
     db.prepare(`
-      INSERT INTO meal_plan (id, date, meal_type, recipe_id, created_at)
-      VALUES (?, ?, ?, ?, ?)
-    `).run(id, body.date, body.meal_type || 'dinner', body.recipe_id, now);
+      INSERT INTO meal_plan (id, date, meal_type, recipe_id, created_at, owner_id)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(id, body.date, body.meal_type || 'dinner', body.recipe_id, now, user.id);
 
     return NextResponse.json({ id, ...body, created_at: now });
   } catch (error) {
@@ -55,12 +66,14 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const id = request.nextUrl.searchParams.get('id');
     if (!id) {
       return NextResponse.json({ error: 'id required' }, { status: 400 });
     }
-    db.prepare('DELETE FROM meal_plan WHERE id = ?').run(id);
+    db.prepare('DELETE FROM meal_plan WHERE id = ? AND owner_id = ?').run(id, user.id);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting meal plan entry:', error);

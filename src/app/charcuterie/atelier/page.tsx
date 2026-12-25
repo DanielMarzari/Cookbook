@@ -1,5 +1,7 @@
 import { AtelierBuilder, type Draft } from "@/components/charcuterie/AtelierBuilder";
 import { getBoard as getSavedBoard } from "@/lib/charcuterie/store";
+import { getSessionUser } from "@/lib/session";
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,9 @@ export default async function AtelierPage({
   const { board: boardParam } = await searchParams;
   const month = new Date().getMonth() + 1;
 
-  const saved = boardParam ? getSavedBoard(boardParam) : null;
+  const user = await getSessionUser();
+  if (!user) notFound();
+  const saved = boardParam ? getSavedBoard(boardParam, user.id) : null;
   let initial: Draft | null = null;
   if (saved && saved.mode === "freeform") {
     initial = {

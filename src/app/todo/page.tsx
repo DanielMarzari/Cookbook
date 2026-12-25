@@ -1,11 +1,17 @@
 import { buildTodoReport } from '@/lib/todos';
 import TodoList from '@/components/TodoList';
+import { getSessionUser } from '@/lib/session';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'To-do · Cookbook' };
 
-export default function TodoPage() {
-  const report = buildTodoReport();
+export default async function TodoPage() {
+  // Owner-only at the edge as well; stated here so the page is safe on its own
+  // terms and not merely because the proxy is configured correctly.
+  const user = await getSessionUser();
+  if (!user || user.role !== 'owner') redirect('/');
+  const report = buildTodoReport(user.id);
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-8 pb-24">

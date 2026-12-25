@@ -133,14 +133,21 @@ function listNames(names: string[]): string {
   return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
 }
 
-export function buildTodoReport(): TodoReport {
+export function buildTodoReport(ownerId: string): TodoReport {
   const db = getDb();
 
-  const recipes = (db.prepare('SELECT * FROM recipes').all() as Recipe[]).map(hydrateRecipe);
+  // Only the asker's own gaps. The ingredient library below is deliberately
+  // NOT scoped: it is one shared library, and a missing weight in it is a
+  // missing weight for everybody's nutrition.
+  const recipes = (db.prepare('SELECT * FROM recipes WHERE owner_id = ?').all(ownerId) as Recipe[]).map(hydrateRecipe);
   const ingredients = (db.prepare('SELECT * FROM ingredients').all() as Ingredient[]).map(hydrateIngredient);
   const rows = db
-    .prepare('SELECT * FROM recipe_ingredients ORDER BY recipe_id, order_index')
-    .all() as RecipeIngredient[];
+    .prepare(
+      `SELECT * FROM recipe_ingredients
+        WHERE recipe_id IN (SELECT id FROM recipes WHERE owner_id = ?)
+        ORDER BY recipe_id, order_index`
+    )
+    .all(ownerId) as RecipeIngredient[];
   const dismissed = new Set(
     (db.prepare('SELECT key FROM todo_dismissals').all() as { key: string }[]).map((r) => r.key)
   );

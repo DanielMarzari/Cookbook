@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
 import { GroceryListItem } from '@/lib/types';
 
 export async function GET(
@@ -8,9 +12,11 @@ export async function GET(
 ) {
   const { id } = await params;
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
-    const stmt = db.prepare('SELECT * FROM grocery_list_items WHERE id = ?');
-    const item = stmt.get(id) as GroceryListItem;
+    const stmt = db.prepare('SELECT * FROM grocery_list_items WHERE id = ? AND list_id IN (SELECT id FROM grocery_lists WHERE owner_id = ?)');
+    const item = stmt.get(id, user.id) as GroceryListItem | undefined;
     if (!item) return NextResponse.json({ error: 'Grocery list item not found' }, { status: 404 });
     return NextResponse.json(item);
   } catch (error) {
@@ -25,6 +31,8 @@ export async function PUT(
 ) {
   const { id } = await params;
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
     const stmt = db.prepare(`
@@ -46,8 +54,8 @@ export async function PUT(
       id
     );
 
-    const getStmt = db.prepare('SELECT * FROM grocery_list_items WHERE id = ?');
-    return NextResponse.json(getStmt.get(id));
+    const getStmt = db.prepare('SELECT * FROM grocery_list_items WHERE id = ? AND list_id IN (SELECT id FROM grocery_lists WHERE owner_id = ?)');
+    return NextResponse.json(getStmt.get(id, user.id));
   } catch (error) {
     console.error('Error updating grocery list item:', error);
     return NextResponse.json({ error: 'Failed to update grocery list item' }, { status: 500 });
@@ -60,8 +68,10 @@ export async function DELETE(
 ) {
   const { id } = await params;
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
-    db.prepare('DELETE FROM grocery_list_items WHERE id = ?').run(id);
+    db.prepare('DELETE FROM grocery_list_items WHERE id = ? AND list_id IN (SELECT id FROM grocery_lists WHERE owner_id = ?)').run(id, user.id);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting grocery list item:', error);

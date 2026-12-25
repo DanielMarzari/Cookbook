@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { denyUnlessMine } from '@/lib/guard';
 
 /**
  * Rename what a branch is called within its family.
@@ -19,6 +20,8 @@ import { getDb } from '@/lib/db';
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const body = await request.json().catch(() => ({}));

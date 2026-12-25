@@ -2,11 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb, hydrateRecipe, toFtsQuery } from '@/lib/db';
 import { Recipe } from '@/lib/types';
 import { resolvePhoto } from '@/lib/variations';
+import { requireUser, Unauthorized } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
   try {
     const db = getDb();
     const { searchParams } = request.nextUrl;
+    const user = await requireUser();
 
     // Every recipe is returned, variations included — hiding them here would take
     // them out of search, the planner, grocery and collections too. Each row
@@ -16,8 +18,11 @@ export async function GET(request: NextRequest) {
         (SELECT COUNT(*) FROM recipes v WHERE v.parent_recipe_id = r.id) AS variation_count,
         (SELECT s.featured FROM sources s WHERE s.id = r.source_id) AS source_featured,
         (SELECT s.name FROM sources s WHERE s.id = r.source_id) AS source_label
-      FROM recipes r WHERE 1=1`;
-    const params: any[] = [];
+      FROM recipes r WHERE r.owner_id = ?`;
+    // The owner filter is the first parameter and is never optional. Written
+    // into the base query rather than appended as a condition, so a future
+    // branch that forgets to add it cannot exist.
+    const params: any[] = [user.id];
 
     const search = searchParams.get('search');
     if (search) {
@@ -98,6 +103,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(recipes);
   } catch (error) {
+    if (error instanceof Unauthorized) {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     console.error('Error fetching recipes:', error);
     return NextResponse.json({ error: 'Failed to fetch recipes' }, { status: 500 });
   }
@@ -106,6 +114,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const db = getDb();
+    const user = await requireUser();
     const body = await request.json();
 
     const stmt = db.prepare(`
@@ -114,8 +123,9 @@ export async function POST(request: NextRequest) {
         difficulty, prep_time_minutes, cook_time_minutes, total_time_minutes,
         servings, instructions, source_url, source_name, source_author,
         source_type, is_favorite, status, image_rotation, image_position, image_zoom,
-        notes, yield_quantity, yield_unit, meal_type, craft, menu_name, is_mine, source_id, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        notes, yield_quantity, yield_unit, meal_type, craft, menu_name, is_mine, source_id, created_at, updated_at,
+        owner_id
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     const id = `recipe_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -152,11 +162,17 @@ export async function POST(request: NextRequest) {
       body.is_mine ? 1 : 0,
       body.source_id || null,
       now,
-      now
+      now,
+      // Never from the body: a recipe belongs to whoever is signed in, not to
+      // whoever the request says.
+      user.id
     );
 
     return NextResponse.json({ id, ...body, created_at: now, updated_at: now });
   } catch (error) {
+    if (error instanceof Unauthorized) {
+      return NextResponse.json({ error: error.message }, { status: 401 });
+    }
     console.error('Error creating recipe:', error);
     return NextResponse.json({ error: 'Failed to create recipe' }, { status: 500 });
   }

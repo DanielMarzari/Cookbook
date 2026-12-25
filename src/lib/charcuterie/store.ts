@@ -90,15 +90,19 @@ function hydrate(row: BoardRow, items: ItemRow[]): SavedBoard {
   };
 }
 
-export function listBoards(): SavedBoard[] {
+export function listBoards(ownerId: string): SavedBoard[] {
   const db = getDb();
   const rows = db
-    .prepare('SELECT * FROM charcuterie_boards ORDER BY updated_at DESC')
-    .all() as BoardRow[];
+    .prepare('SELECT * FROM charcuterie_boards WHERE owner_id = ? ORDER BY updated_at DESC')
+    .all(ownerId) as BoardRow[];
   if (rows.length === 0) return [];
+  // Only the items of the boards just read. Fetching every row and matching
+  // them up in memory would pull another account's placements into this
+  // process even though none of them would end up on screen.
+  const ids = rows.map((r) => r.id);
   const items = db
-    .prepare('SELECT * FROM charcuterie_board_items ORDER BY z')
-    .all() as ItemRow[];
+    .prepare(`SELECT * FROM charcuterie_board_items WHERE board_id IN (${ids.map(() => '?').join(',')}) ORDER BY z`)
+    .all(...ids) as ItemRow[];
   const byBoard = new Map<string, ItemRow[]>();
   for (const it of items) {
     const list = byBoard.get(it.board_id);
@@ -108,11 +112,11 @@ export function listBoards(): SavedBoard[] {
   return rows.map((r) => hydrate(r, byBoard.get(r.id) ?? []));
 }
 
-export function getBoard(id: string): SavedBoard | null {
+export function getBoard(id: string, ownerId: string): SavedBoard | null {
   const db = getDb();
   const row = db
-    .prepare('SELECT * FROM charcuterie_boards WHERE id = ?')
-    .get(id) as BoardRow | undefined;
+    .prepare('SELECT * FROM charcuterie_boards WHERE id = ? AND owner_id = ?')
+    .get(id, ownerId) as BoardRow | undefined;
   if (!row) return null;
   const items = db
     .prepare('SELECT * FROM charcuterie_board_items WHERE board_id = ? ORDER BY z')
@@ -134,22 +138,25 @@ export interface SaveBoardInput {
 }
 
 /** Insert or replace a board and all of its contents in one transaction. */
-export function saveBoard(input: SaveBoardInput): SavedBoard {
+export function saveBoard(input: SaveBoardInput, ownerId: string): SavedBoard {
   const db = getDb();
   const id = input.id ?? randomUUID();
   const now = new Date().toISOString();
 
   const write = db.transaction(() => {
+    // Scoped: passing somebody else's board id falls through to the INSERT
+    // branch, which stamps the new row with YOUR owner. It cannot overwrite
+    // theirs, because the UPDATE below carries the same clause.
     const exists = db
-      .prepare('SELECT 1 FROM charcuterie_boards WHERE id = ?')
-      .get(id);
+      .prepare('SELECT 1 FROM charcuterie_boards WHERE id = ? AND owner_id = ?')
+      .get(id, ownerId);
 
     if (exists) {
       db.prepare(
         `UPDATE charcuterie_boards
          SET name = ?, board_id = ?, pattern_id = ?, mode = ?, guests = ?,
              garnish = ?, notes = ?, updated_at = ?
-         WHERE id = ?`,
+         WHERE id = ? AND owner_id = ?`,
       ).run(
         input.name,
         input.boardId,
@@ -164,8 +171,8 @@ export function saveBoard(input: SaveBoardInput): SavedBoard {
     } else {
       db.prepare(
         `INSERT INTO charcuterie_boards
-           (id, name, board_id, pattern_id, mode, guests, garnish, notes, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           (id, name, board_id, pattern_id, mode, guests, garnish, notes, created_at, updated_at, owner_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         id,
         input.name,
@@ -177,6 +184,7 @@ export function saveBoard(input: SaveBoardInput): SavedBoard {
         input.notes ?? '',
         now,
         now,
+        ownerId,
       );
     }
 
@@ -203,35 +211,39 @@ export function saveBoard(input: SaveBoardInput): SavedBoard {
   });
 
   write();
-  return getBoard(id)!;
+  return getBoard(id, ownerId)!;
 }
 
-export function deleteBoard(id: string): boolean {
+export function deleteBoard(id: string, ownerId: string): boolean {
   const db = getDb();
   // ON DELETE CASCADE clears the items, and db.ts sets foreign_keys = ON.
-  const info = db.prepare('DELETE FROM charcuterie_boards WHERE id = ?').run(id);
+  const info = db
+    .prepare('DELETE FROM charcuterie_boards WHERE id = ? AND owner_id = ?')
+    .run(id, ownerId);
   return info.changes > 0;
 }
 
 // ─── Pantry ──────────────────────────────────────────────────────────────────
 
-export function listPantry(): string[] {
+export function listPantry(ownerId: string): string[] {
   return (
     getDb()
-      .prepare('SELECT item_id FROM charcuterie_pantry ORDER BY added_at')
-      .all() as { item_id: string }[]
+      .prepare('SELECT item_id FROM charcuterie_pantry WHERE owner_id = ? ORDER BY added_at')
+      .all(ownerId) as { item_id: string }[]
   ).map((r) => r.item_id);
 }
 
-export function setPantry(itemIds: string[]): string[] {
+export function setPantry(itemIds: string[], ownerId: string): string[] {
   const db = getDb();
   const write = db.transaction(() => {
-    db.prepare('DELETE FROM charcuterie_pantry').run();
+    // Clears YOUR pantry, not the table. Unscoped, saving a pantry would have
+    // emptied everybody's.
+    db.prepare('DELETE FROM charcuterie_pantry WHERE owner_id = ?').run(ownerId);
     const insert = db.prepare(
-      'INSERT OR IGNORE INTO charcuterie_pantry (item_id) VALUES (?)',
+      'INSERT OR IGNORE INTO charcuterie_pantry (item_id, owner_id) VALUES (?, ?)',
     );
-    for (const id of itemIds) insert.run(id);
+    for (const id of itemIds) insert.run(id, ownerId);
   });
   write();
-  return listPantry();
+  return listPantry(ownerId);
 }

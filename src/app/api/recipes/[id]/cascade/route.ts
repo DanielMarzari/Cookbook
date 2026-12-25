@@ -4,6 +4,7 @@ import { recipeFamily, type IngredientLine } from '@/lib/variations';
 import { mergeIngredients, mergeInstructions, describeCascade, type BranchReport } from '@/lib/cascade';
 import { archiveRecipe } from '@/lib/archive';
 import type { InstructionStep } from '@/lib/types';
+import { denyUnlessMine } from '@/lib/guard';
 
 /**
  * Push an edit on a base recipe down into its branches.
@@ -19,6 +20,8 @@ import type { InstructionStep } from '@/lib/types';
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const body = await request.json().catch(() => ({}));

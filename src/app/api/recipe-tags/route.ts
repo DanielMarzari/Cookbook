@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
 import { RecipeTag } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
-    let query = 'SELECT * FROM recipe_tags WHERE 1=1';
-    const params: any[] = [];
+    let query = 'SELECT * FROM recipe_tags WHERE recipe_id IN (SELECT id FROM recipes WHERE owner_id = ?)';
+    const params: any[] = [user.id];
 
     const recipeId = searchParams.get('recipe_id');
     if (recipeId) {
@@ -26,6 +32,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
 
@@ -33,6 +41,11 @@ export async function POST(request: NextRequest) {
       INSERT INTO recipe_tags (recipe_id, tag_id, auto_generated)
       VALUES (?, ?, ?)
     `);
+
+    const mine = db
+      .prepare('SELECT 1 FROM recipes WHERE id = ? AND owner_id = ?')
+      .get(body.recipe_id, user.id);
+    if (!mine) return NextResponse.json({ error: 'Recipe not found' }, { status: 404 });
 
     stmt.run(body.recipe_id, body.tag_id, body.auto_generated ? 1 : 0);
     return NextResponse.json(body);
@@ -44,6 +57,8 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
 
@@ -51,7 +66,7 @@ export async function DELETE(request: NextRequest) {
     const tagId = searchParams.get('tag_id');
 
     if (recipeId && tagId) {
-      db.prepare('DELETE FROM recipe_tags WHERE recipe_id = ? AND tag_id = ?').run(recipeId, tagId);
+      db.prepare(`DELETE FROM recipe_tags WHERE recipe_id = ? AND tag_id = ? AND recipe_id IN (SELECT id FROM recipes WHERE owner_id = ?)`).run(recipeId, tagId, user.id);
       return NextResponse.json({ success: true });
     }
 

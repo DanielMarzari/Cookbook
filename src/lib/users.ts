@@ -11,6 +11,7 @@
  */
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'crypto';
 import { getDb } from '@/lib/db';
+import { adoptUnownedRows } from '@/lib/ownership';
 
 export type Role = 'owner' | 'member';
 
@@ -132,6 +133,11 @@ export function createUser({ username, password, displayName, role = 'member' }:
        VALUES (?, ?, ?, ?, ?, ?)`
     )
     .run(user.id, user.username, hashPassword(password), user.display_name, user.role, user.created_at);
+
+  // The library predates its keeper. A deployed process may well have opened
+  // the database before any owner existed, so the sweep that attributes the old
+  // rows has to run again the moment there is somebody to attribute them to.
+  if (role === 'owner') adoptUnownedRows(getDb(), user.id);
 
   return user;
 }

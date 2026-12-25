@@ -3,10 +3,13 @@ import { getDb, hydrateRecipe } from '@/lib/db';
 import { Recipe } from '@/lib/types';
 import { getDraft, saveDraft, discardDraft, applyPayload, snapshotRecipe, DraftPayload } from '@/lib/drafts';
 import { archiveRecipe } from '@/lib/archive';
+import { denyUnlessMine } from '@/lib/guard';
 
 /** GET — the staged draft for this recipe, plus the recipe as it stands now. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const current = snapshotRecipe(db, id);
@@ -21,6 +24,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 /** PUT — stage changes without touching the recipe. */
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const payload = (await request.json()) as DraftPayload;
@@ -35,6 +40,8 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 /** DELETE — throw the staged changes away, leaving the recipe untouched. */
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     discardDraft(getDb(), id);
     return NextResponse.json({ ok: true });
@@ -54,6 +61,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const { mode, title, label } = await request.json();
@@ -91,13 +100,17 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
              instructions, source_url, source_name, source_author, source_type,
              is_favorite, status, image_rotation, image_position, image_zoom,
              notes, yield_quantity, yield_unit, parent_recipe_id, variation_of_label,
-             created_at, updated_at
+             created_at, updated_at,
+             -- The branch belongs to whoever owns the base. Inherited from the
+             -- source row rather than from the session, so it stays right even
+             -- if this is ever called on behalf of somebody else.
+             owner_id
            )
            SELECT ?, ?, description, NULL, cuisine_type, origin, difficulty,
                   prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
                   instructions, source_url, source_name, source_author, source_type,
                   0, 'new', image_rotation, image_position, image_zoom,
-                  notes, yield_quantity, yield_unit, ?, ?, ?, ?
+                  notes, yield_quantity, yield_unit, ?, ?, ?, ?, owner_id
            FROM recipes WHERE id = ?`
         ).run(newId, variationTitle, baseId, label || null, now, now, id);
 

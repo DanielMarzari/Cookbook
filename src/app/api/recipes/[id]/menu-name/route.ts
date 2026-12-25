@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { suggestMenuNames } from '@/lib/menu-name';
 import type { InstructionStep } from '@/lib/types';
+import { denyUnlessMine } from '@/lib/guard';
 
 /**
  * Menu-name suggestions for one recipe.
@@ -12,6 +13,8 @@ import type { InstructionStep } from '@/lib/types';
  */
 export async function GET(_r: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const row = db

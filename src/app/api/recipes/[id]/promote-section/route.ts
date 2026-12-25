@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getDb, hydrateRecipe } from '@/lib/db';
 import { Recipe, InstructionStep } from '@/lib/types';
 import { archiveRecipe } from '@/lib/archive';
+import { denyUnlessMine } from '@/lib/guard';
 
 /**
  * Lift one section out into a recipe of its own, leaving a reference behind.
@@ -15,6 +16,8 @@ import { archiveRecipe } from '@/lib/archive';
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const { section, title } = await request.json();
@@ -59,8 +62,12 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         `INSERT INTO recipes (
            id, title, description, cuisine_type, difficulty, prep_time_minutes,
            cook_time_minutes, total_time_minutes, servings, instructions,
-           source_type, is_favorite, status, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?, 'user', 0, 'new', ?, ?)`
+           source_type, is_favorite, status, created_at, updated_at,
+           -- Read back off the parent rather than passed in: a sub-recipe lifted
+           -- out of a recipe belongs to the same person the recipe does.
+           owner_id
+         ) VALUES (?, ?, ?, ?, ?, 0, 0, 0, ?, ?, 'user', 0, 'new', ?, ?,
+                   (SELECT owner_id FROM recipes WHERE id = ?))`
       ).run(
         childId,
         childTitle,
@@ -70,7 +77,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         parent.servings || 1,
         JSON.stringify(sectionSteps.map((s, i) => ({ ...s, step_number: i + 1, section: undefined }))),
         now,
-        now
+        now,
+        id
       );
 
       // Move the ingredients across, dropping the now-meaningless section label.

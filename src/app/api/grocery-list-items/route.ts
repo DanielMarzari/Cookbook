@@ -1,13 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
 import { GroceryListItem } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
-    let query = 'SELECT * FROM grocery_list_items WHERE 1=1';
-    const params: any[] = [];
+    // An item is reached through its list, so the LIST's owner is the question.
+    let query = 'SELECT * FROM grocery_list_items WHERE list_id IN (SELECT id FROM grocery_lists WHERE owner_id = ?)';
+    const params: unknown[] = [user.id];
 
     const listId = searchParams.get('list_id');
     if (listId) {
@@ -28,6 +35,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
     const id = `item_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
@@ -39,6 +48,13 @@ export async function POST(request: NextRequest) {
         unit, checked, category, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
+
+    // Adding to a list that is not yours is the same refusal as naming one
+    // that does not exist.
+    const parent = db
+      .prepare('SELECT id FROM grocery_lists WHERE id = ? AND owner_id = ?')
+      .get(body.list_id || '', user.id);
+    if (!parent) return NextResponse.json({ error: 'Grocery list not found' }, { status: 404 });
 
     stmt.run(
       id,

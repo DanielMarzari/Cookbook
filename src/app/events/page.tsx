@@ -2,12 +2,16 @@ import Link from 'next/link';
 import { listEvents } from '@/lib/events/store';
 import { formatDateLong } from '@/lib/events/format';
 import NewEventButton from '@/components/events/NewEventButton';
+import { getSessionUser } from '@/lib/session';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Dinners · Cookbook' };
 
-export default function EventsPage() {
-  const events = listEvents();
+export default async function EventsPage() {
+  const user = await getSessionUser();
+  if (!user) redirect('/login');
+  const events = listEvents(user.id);
 
   return (
     <div className="max-w-5xl mx-auto px-4 md:px-8 pb-24">

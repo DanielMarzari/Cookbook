@@ -2,18 +2,22 @@ import { notFound } from 'next/navigation';
 import MenuPrint from '@/components/events/MenuPrint';
 import { dishesFor, getEvent } from '@/lib/events/store';
 import { toCourses } from '@/lib/events/types';
+import { getSessionUser } from '@/lib/session';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const event = getEvent(id);
+  const user = await getSessionUser();
+  const event = user ? getEvent(id, user.id) : undefined;
   return { title: event ? `${event.title} · the menu` : 'Cookbook' };
 }
 
 export default async function MenuPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const event = getEvent(id);
+  const user = await getSessionUser();
+  if (!user) notFound();
+  const event = getEvent(id, user.id);
   if (!event) notFound();
 
   return (

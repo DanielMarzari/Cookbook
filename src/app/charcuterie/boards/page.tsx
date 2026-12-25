@@ -3,6 +3,8 @@ import { listBoards } from "@/lib/charcuterie/store";
 import { getBoard as getBoardShape, getPattern } from "@/lib/charcuterie/boards";
 import { getItem, perGuestFor } from "@/lib/charcuterie/items";
 import { DeleteBoardButton } from "@/components/charcuterie/DeleteBoardButton";
+import { getSessionUser } from "@/lib/session";
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -10,8 +12,10 @@ export const metadata = { title: "Saved boards · Cookbook" };
 
 /** Everything you've saved, newest first. Each row previews the real board so
  *  the list reads at a glance rather than as a table of names. */
-export default function SavedBoardsPage() {
-  const boards = listBoards();
+export default async function SavedBoardsPage() {
+  const user = await getSessionUser();
+  if (!user) notFound();
+  const boards = listBoards(user.id);
 
   if (boards.length === 0) {
     return (

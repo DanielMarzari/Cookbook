@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb, hydrateRecipe } from '@/lib/db';
 import { Recipe } from '@/lib/types';
+import { denyUnlessMine } from '@/lib/guard';
 
 /** "Spiced Nuts" -> "Spiced Nuts (copy)" -> "Spiced Nuts (copy 2)" -> … */
 function copyTitle(db: ReturnType<typeof getDb>, title: string): string {
@@ -22,6 +23,8 @@ function copyTitle(db: ReturnType<typeof getDb>, title: string): string {
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     // { asVariation: true } makes the copy a branch of the original rather than
@@ -46,13 +49,16 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
            servings, instructions, source_url, source_name, source_author,
            source_type, is_favorite, status, image_rotation, image_position, image_zoom,
            notes, yield_quantity, yield_unit, parent_recipe_id, variation_of_label,
-           created_at, updated_at
+           created_at, updated_at,
+           -- Inherited from the recipe being copied, which the guard above has
+           -- already established is the caller's.
+           owner_id
          )
          SELECT ?, ?, description, CASE WHEN ? THEN NULL ELSE image_url END, cuisine_type, origin,
                 difficulty, prep_time_minutes, cook_time_minutes, total_time_minutes,
                 servings, instructions, source_url, source_name, source_author,
                 source_type, 0, 'new', image_rotation, image_position, image_zoom,
-                notes, yield_quantity, yield_unit, ?, ?, ?, ?
+                notes, yield_quantity, yield_unit, ?, ?, ?, ?, owner_id
          FROM recipes WHERE id = ?`
       ).run(newId, title, asVariation ? 1 : 0, asVariation ? (source.parent_recipe_id || id) : null, asVariation ? (body?.label || null) : null, now, now, id);
 

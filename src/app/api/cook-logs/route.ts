@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
 import { CookLog } from '@/lib/types';
 
 /** Adjustments are stored as a JSON string; hand callers the array. */
@@ -47,14 +51,16 @@ function serialiseAdjustments(input: unknown): string | null {
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
     const recipeId = searchParams.get('recipe_id');
 
-    let query = 'SELECT * FROM cook_logs';
-    const params: string[] = [];
+    let query = 'SELECT * FROM cook_logs WHERE owner_id = ?';
+    const params: string[] = [user.id];
     if (recipeId) {
-      query += ' WHERE recipe_id = ?';
+      query += ' AND recipe_id = ?';
       params.push(recipeId);
     }
     query += ' ORDER BY cooked_at DESC, created_at DESC';
@@ -69,6 +75,8 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
 
@@ -81,8 +89,8 @@ export async function POST(request: NextRequest) {
     const cookedAt = body.cooked_at || now;
 
     db.prepare(`
-      INSERT INTO cook_logs (id, recipe_id, cooked_at, rating, notes, photo_url, adjustments, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO cook_logs (id, recipe_id, cooked_at, rating, notes, photo_url, adjustments, created_at, owner_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       body.recipe_id,
@@ -91,7 +99,8 @@ export async function POST(request: NextRequest) {
       body.notes || null,
       body.photo_url || null,
       serialiseAdjustments(body.adjustments),
-      now
+      now,
+      user.id
     );
 
     const created = db.prepare('SELECT * FROM cook_logs WHERE id = ?').get(id) as Row;
@@ -111,11 +120,13 @@ export async function POST(request: NextRequest) {
  */
 export async function PUT(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
     if (!body.id) return NextResponse.json({ error: 'id required' }, { status: 400 });
 
-    const existing = db.prepare('SELECT * FROM cook_logs WHERE id = ?').get(body.id) as Row | undefined;
+    const existing = db.prepare('SELECT * FROM cook_logs WHERE id = ? AND owner_id = ?').get(body.id, user.id) as Row | undefined;
     if (!existing) return NextResponse.json({ error: 'not found' }, { status: 404 });
 
     db.prepare(`
@@ -142,12 +153,14 @@ export async function PUT(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const id = request.nextUrl.searchParams.get('id');
     if (!id) {
       return NextResponse.json({ error: 'id required' }, { status: 400 });
     }
-    db.prepare('DELETE FROM cook_logs WHERE id = ?').run(id);
+    db.prepare('DELETE FROM cook_logs WHERE id = ? AND owner_id = ?').run(id, user.id);
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Error deleting cook log:', error);

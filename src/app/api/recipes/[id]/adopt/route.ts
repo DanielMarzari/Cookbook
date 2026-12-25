@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { archiveRecipe } from '@/lib/archive';
+import { denyUnlessMine } from '@/lib/guard';
 
 /**
  * Make an existing recipe a variation of this one — branching two recipes you
@@ -15,6 +16,8 @@ import { archiveRecipe } from '@/lib/archive';
  */
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const { childId, label, detach } = await request.json();

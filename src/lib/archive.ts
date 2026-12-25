@@ -46,9 +46,20 @@ export function archiveRecipe(db: DB, recipeId: string, reason: ArchiveReason): 
   const now = new Date();
   const expires = new Date(now.getTime() + ARCHIVE_TTL_HOURS * 3600 * 1000);
   db.prepare(
-    `INSERT INTO recipe_archive (recipe_id, title, reason, payload, created_at, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(recipeId, String(recipe.title ?? 'Untitled'), reason, JSON.stringify(payload), now.toISOString(), expires.toISOString());
+    `INSERT INTO recipe_archive (recipe_id, title, reason, payload, created_at, expires_at, owner_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    recipeId,
+    String(recipe.title ?? 'Untitled'),
+    reason,
+    JSON.stringify(payload),
+    now.toISOString(),
+    expires.toISOString(),
+    // Taken off the recipe, not passed in: the undo buffer belongs to whoever
+    // the recipe belonged to. The payload carries owner_id too, so a restore
+    // puts the row back under the same name.
+    (recipe.owner_id as string | null) ?? null,
+  );
 }
 
 /** Drop snapshots past their 24 hours. Called on boot; cheap and idempotent. */
@@ -57,11 +68,11 @@ export function purgeExpiredArchives(db: DB): void {
 }
 
 /** What's still recoverable, newest first. */
-export function listArchive(db: DB): ArchivedRecipe[] {
+export function listArchive(db: DB, ownerId: string): ArchivedRecipe[] {
   return db.prepare(
     `SELECT id, recipe_id, title, reason, created_at, expires_at
-     FROM recipe_archive WHERE expires_at >= ? ORDER BY created_at DESC`
-  ).all(new Date().toISOString()) as ArchivedRecipe[];
+     FROM recipe_archive WHERE expires_at >= ? AND owner_id = ? ORDER BY created_at DESC`
+  ).all(new Date().toISOString(), ownerId) as ArchivedRecipe[];
 }
 
 /**
@@ -69,8 +80,8 @@ export function listArchive(db: DB): ArchivedRecipe[] {
  * from other recipes (sub-recipe references, variations' parent pointers) start
  * resolving again rather than staying broken.
  */
-export function restoreArchive(db: DB, archiveId: number): { ok: boolean; recipeId?: string; error?: string } {
-  const row = db.prepare('SELECT * FROM recipe_archive WHERE id = ?').get(archiveId) as
+export function restoreArchive(db: DB, archiveId: number, ownerId: string): { ok: boolean; recipeId?: string; error?: string } {
+  const row = db.prepare('SELECT * FROM recipe_archive WHERE id = ? AND owner_id = ?').get(archiveId, ownerId) as
     | { recipe_id: string; payload: string; expires_at: string }
     | undefined;
   if (!row) return { ok: false, error: 'Nothing archived under that id' };

@@ -4,6 +4,7 @@ import { Recipe } from '@/lib/types';
 import { archiveRecipe } from '@/lib/archive';
 import { resolvePhoto } from '@/lib/variations';
 import { labelFromTitle } from '@/lib/utils';
+import { denyUnlessMine } from '@/lib/guard';
 
 /**
  * Keep a branch's family label in step with its title.
@@ -43,6 +44,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
 
@@ -71,6 +74,8 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
     const body = await request.json();
@@ -175,6 +180,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
+  const denied = await denyUnlessMine(id);
+  if (denied) return denied;
   try {
     const db = getDb();
 

@@ -3,6 +3,8 @@ import { getBoard as getSavedBoard, listPantry } from "@/lib/charcuterie/store";
 import { getBoard, getPattern } from "@/lib/charcuterie/boards";
 import { MONTHS } from "@/lib/charcuterie/advice";
 import { seasonalPicks } from "@/lib/charcuterie/items";
+import { getSessionUser } from "@/lib/session";
+import { notFound } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +20,12 @@ export default async function StudioPage({
   // identically on both sides of hydration.
   const month = new Date().getMonth() + 1;
   const peak = seasonalPicks(month);
-  const pantryIds = listPantry();
+  const user = await getSessionUser();
+  if (!user) notFound();
+  const pantryIds = listPantry(user.id);
 
   // Opening a saved board short-circuits the localStorage draft.
-  const saved = boardParam ? getSavedBoard(boardParam) : null;
+  const saved = boardParam ? getSavedBoard(boardParam, user.id) : null;
   let initial: Draft | null = null;
   if (saved && saved.mode === "zones") {
     const shape = getBoard(saved.boardId);

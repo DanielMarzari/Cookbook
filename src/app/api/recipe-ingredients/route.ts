@@ -1,14 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
 import { RecipeIngredient } from '@/lib/types';
 
 export async function GET(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
 
-    let query = 'SELECT * FROM recipe_ingredients WHERE 1=1';
-    const params: any[] = [];
+    // An ingredient line is reached through its recipe, so the RECIPE's owner
+    // is what decides. Baked into the base query, never appended.
+    let query = 'SELECT * FROM recipe_ingredients WHERE recipe_id IN (SELECT id FROM recipes WHERE owner_id = ?)';
+    const params: any[] = [user.id];
 
     const recipeId = searchParams.get('recipe_id');
     if (recipeId) {
@@ -30,11 +38,21 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
+    const ownsRecipe = (recipeId: string) =>
+      !!db.prepare('SELECT 1 FROM recipes WHERE id = ? AND owner_id = ?').get(recipeId, user.id);
     const body = await request.json();
 
     // Handle batch insert
     if (Array.isArray(body)) {
+      // Every line in the batch must land on a recipe of yours. Checked before
+      // a single row is written, so a batch cannot be half-applied.
+      const targets = [...new Set(body.map((i) => i?.recipe_id || ''))];
+      if (targets.some((t) => !t || !ownsRecipe(t))) {
+        return NextResponse.json({ error: 'Recipe not found' }, { status: 404 });
+      }
       const stmt = db.prepare(`
         INSERT INTO recipe_ingredients (
           id, recipe_id, ingredient_id, name, quantity, unit,
@@ -69,6 +87,10 @@ export async function POST(request: NextRequest) {
 
     // Single insert
     const id = `ri_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    if (!ownsRecipe(body.recipe_id || '')) {
+      return NextResponse.json({ error: 'Recipe not found' }, { status: 404 });
+    }
+
     const stmt = db.prepare(`
       INSERT INTO recipe_ingredients (
         id, recipe_id, ingredient_id, name, quantity, unit,
@@ -102,6 +124,8 @@ export async function POST(request: NextRequest) {
 // Relink all recipe_ingredients rows whose name matches to a library ingredient.
 export async function PATCH(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { name, ingredient_id } = await request.json();
 
@@ -109,9 +133,12 @@ export async function PATCH(request: NextRequest) {
       return NextResponse.json({ error: 'name and ingredient_id required' }, { status: 400 });
     }
 
+    // Relinks by name across YOUR recipes only. Unscoped, cataloguing an
+    // ingredient would have reached into every account's lines at once.
     const result = db
-      .prepare('UPDATE recipe_ingredients SET ingredient_id = ? WHERE LOWER(TRIM(name)) = LOWER(TRIM(?))')
-      .run(ingredient_id, name);
+      .prepare(`UPDATE recipe_ingredients SET ingredient_id = ?
+                 WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) AND recipe_id IN (SELECT id FROM recipes WHERE owner_id = ?)`)
+      .run(ingredient_id, name, user.id);
 
     return NextResponse.json({ success: true, updated: result.changes });
   } catch (error) {
@@ -122,12 +149,14 @@ export async function PATCH(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const { searchParams } = request.nextUrl;
 
     const recipeId = searchParams.get('recipe_id');
     if (recipeId) {
-      db.prepare('DELETE FROM recipe_ingredients WHERE recipe_id = ?').run(recipeId);
+      db.prepare(`DELETE FROM recipe_ingredients WHERE recipe_id = ? AND recipe_id IN (SELECT id FROM recipes WHERE owner_id = ?)`).run(recipeId, user.id);
       return NextResponse.json({ success: true });
     }
 

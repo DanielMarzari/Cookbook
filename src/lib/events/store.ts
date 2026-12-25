@@ -59,16 +59,26 @@ export function makeSlug(title: string, date: string): string {
 
 /* ── reads ─────────────────────────────────────────────────── */
 
-export function listEvents(): DinnerEvent[] {
+export function listEvents(ownerId: string): DinnerEvent[] {
   return getDb()
-    .prepare('SELECT * FROM events ORDER BY event_date DESC, created_at DESC')
-    .all() as DinnerEvent[];
+    .prepare('SELECT * FROM events WHERE owner_id = ? ORDER BY event_date DESC, created_at DESC')
+    .all(ownerId) as DinnerEvent[];
 }
 
-export function getEvent(id: string): DinnerEvent | undefined {
-  return getDb().prepare('SELECT * FROM events WHERE id = ?').get(id) as DinnerEvent | undefined;
+/** Undefined for somebody else's dinner, exactly as for one that never existed. */
+export function getEvent(id: string, ownerId: string): DinnerEvent | undefined {
+  return getDb()
+    .prepare('SELECT * FROM events WHERE id = ? AND owner_id = ?')
+    .get(id, ownerId) as DinnerEvent | undefined;
 }
 
+/**
+ * By slug, for the guest page at /e/<slug>.
+ *
+ * Deliberately NOT filtered by owner: a guest holds a link and has no account
+ * at all, so there is nobody to match against. The slug is the authorisation,
+ * and the public route reads only what a guest may see.
+ */
 export function getEventBySlug(slug: string): DinnerEvent | undefined {
   return getDb().prepare('SELECT * FROM events WHERE slug = ?').get(slug) as DinnerEvent | undefined;
 }
@@ -116,7 +126,7 @@ const STOCK_IDS = new Set(MENU_STOCKS.map((s) => s.id));
 const FRAME_IDS = new Set(MENU_FRAMES.map((f) => f.id));
 const STATUSES = new Set(['draft', 'open', 'closed']);
 
-export function createEvent(input: EventInput): DinnerEvent {
+export function createEvent(input: EventInput, ownerId: string): DinnerEvent {
   const db = getDb();
   const id = randomUUID();
   const now = new Date().toISOString();
@@ -127,9 +137,11 @@ export function createEvent(input: EventInput): DinnerEvent {
 
   db.prepare(
     `INSERT INTO events (id, slug, title, host, event_date, start_time, end_time, location,
-       directions, seats, expect, dress, bring, style, stock, frame, status, created_at, updated_at)
+       directions, seats, expect, dress, bring, style, stock, frame, status, created_at, updated_at,
+       owner_id)
      VALUES (@id, @slug, @title, @host, @event_date, @start_time, @end_time, @location,
-       @directions, @seats, @expect, @dress, @bring, @style, @stock, @frame, @status, @now, @now)`,
+       @directions, @seats, @expect, @dress, @bring, @style, @stock, @frame, @status, @now, @now,
+       @owner_id)`,
   ).run({
     id,
     slug: makeSlug(title, date),
@@ -149,13 +161,16 @@ export function createEvent(input: EventInput): DinnerEvent {
     frame: input.frame && FRAME_IDS.has(input.frame) ? input.frame : DEFAULT_FRAME,
     status: input.status && STATUSES.has(input.status) ? input.status : 'draft',
     now,
+    owner_id: ownerId,
   });
 
-  return getEvent(id)!;
+  return getEvent(id, ownerId)!;
 }
 
-export function updateEvent(id: string, input: EventInput): DinnerEvent | undefined {
-  const existing = getEvent(id);
+export function updateEvent(id: string, input: EventInput, ownerId: string): DinnerEvent | undefined {
+  // Reading it back through the owner-scoped getter is the permission check:
+  // somebody else's dinner simply is not there to update.
+  const existing = getEvent(id, ownerId);
   if (!existing) return undefined;
 
   const sets: string[] = [];
@@ -189,19 +204,27 @@ export function updateEvent(id: string, input: EventInput): DinnerEvent | undefi
 
   if (sets.length === 0) return existing;
   getDb().prepare(`UPDATE events SET ${sets.join(', ')}, updated_at = @now WHERE id = @id`).run(params);
-  return getEvent(id);
+  return getEvent(id, ownerId);
 }
 
-export function deleteEvent(id: string): void {
+/** True if a dinner of yours was deleted; false if there was none to delete. */
+export function deleteEvent(id: string, ownerId: string): boolean {
   // The child rows name the parent with ON DELETE CASCADE, but foreign_keys is
   // only ON for connections that set it — delete explicitly so a stray pragma
   // can't leave orphaned dishes behind.
   const db = getDb();
+  // Somebody else's dinner is not deletable by naming its id: the owner clause
+  // on the parent is what the whole transaction turns on, so check it first
+  // rather than letting the child deletes run against a row that will survive.
+  const mine = db.prepare('SELECT id FROM events WHERE id = ? AND owner_id = ?').get(id, ownerId);
+  if (!mine) return false;
+
   db.transaction(() => {
     db.prepare('DELETE FROM event_dishes WHERE event_id = ?').run(id);
     db.prepare('DELETE FROM event_guests WHERE event_id = ?').run(id);
-    db.prepare('DELETE FROM events WHERE id = ?').run(id);
+    db.prepare('DELETE FROM events WHERE id = ? AND owner_id = ?').run(id, ownerId);
   })();
+  return true;
 }
 
 export interface DishInput {

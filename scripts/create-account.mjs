@@ -104,6 +104,32 @@ if (existing) {
   console.log(`Created "${username}" (${role}), display name "${display}".`);
 }
 
+// Everything in the database predates accounts, so it is the owner's. The app
+// does this too on every connection open (src/lib/ownership.ts); repeated here
+// because a freshly deployed process will have opened the database BEFORE this
+// script gave it an owner to attribute anything to.
+if (role === 'owner') {
+  const owned = [
+    'recipes', 'collections', 'sources', 'grocery_lists', 'meal_plan',
+    'cook_logs', 'events', 'charcuterie_boards', 'charcuterie_pantry', 'ideas',
+  ];
+  const id = db.prepare('SELECT id FROM users WHERE username = ?').get(username).id;
+  let claimed = 0;
+  for (const table of owned) {
+    const exists = db
+      .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?")
+      .get(table);
+    if (!exists) continue;
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all();
+    if (!cols.some((c) => c.name === 'owner_id')) {
+      db.exec(`ALTER TABLE ${table} ADD COLUMN owner_id TEXT`);
+    }
+    db.exec(`CREATE INDEX IF NOT EXISTS idx_${table}_owner ON ${table}(owner_id)`);
+    claimed += db.prepare(`UPDATE ${table} SET owner_id = ? WHERE owner_id IS NULL`).run(id).changes;
+  }
+  console.log(`Attributed ${claimed} unowned rows to "${username}".`);
+}
+
 const total = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
 console.log(`Accounts in ${dbPath}: ${total}`);
 console.log(`username: ${username}`);

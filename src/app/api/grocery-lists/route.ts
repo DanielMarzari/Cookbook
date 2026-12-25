@@ -1,12 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
 import { GroceryList } from '@/lib/types';
 
-export async function GET(request: NextRequest) {
+const unauthorized = () => NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+export async function GET() {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
-    const stmt = db.prepare('SELECT * FROM grocery_lists ORDER BY created_at DESC');
-    const lists = stmt.all() as GroceryList[];
+    const stmt = db.prepare('SELECT * FROM grocery_lists WHERE owner_id = ? ORDER BY created_at DESC');
+    const lists = stmt.all(user.id) as GroceryList[];
     return NextResponse.json(lists);
   } catch (error) {
     console.error('Error fetching grocery lists:', error);
@@ -16,17 +21,19 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const db = getDb();
     const body = await request.json();
     const id = `list_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
     const now = new Date().toISOString();
 
     const stmt = db.prepare(`
-      INSERT INTO grocery_lists (id, name, created_at)
-      VALUES (?, ?, ?)
+      INSERT INTO grocery_lists (id, name, created_at, owner_id)
+      VALUES (?, ?, ?, ?)
     `);
 
-    stmt.run(id, body.name || '', now);
+    stmt.run(id, body.name || '', now, user.id);
     return NextResponse.json({ id, name: body.name, created_at: now });
   } catch (error) {
     console.error('Error creating grocery list:', error);

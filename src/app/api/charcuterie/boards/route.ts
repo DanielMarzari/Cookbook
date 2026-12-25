@@ -1,11 +1,17 @@
 import { listBoards, saveBoard, type SaveBoardInput } from '@/lib/charcuterie/store';
+import { getSessionUser } from '@/lib/session';
+
+const unauthorized = () => Response.json({ error: 'Unauthorized' }, { status: 401 });
+
 
 // Saved charcuterie boards.
 //   GET   -> every saved board, newest first
 //   POST  -> insert or update one (pass `id` to update)
 export async function GET() {
   try {
-    return Response.json({ boards: listBoards() });
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
+    return Response.json({ boards: listBoards(user.id) });
   } catch (error) {
     console.error('charcuterie/boards GET', error);
     return Response.json({ error: 'Failed to load boards' }, { status: 500 });
@@ -14,6 +20,8 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const user = await getSessionUser();
+    if (!user) return unauthorized();
     const body = (await request.json()) as Partial<SaveBoardInput>;
     const name = (body.name || '').trim();
     if (!name) {
@@ -36,7 +44,7 @@ export async function POST(request: Request) {
       notes: body.notes,
       fills: body.fills,
       placements: body.placements,
-    });
+    }, user.id);
     return Response.json({ board });
   } catch (error) {
     console.error('charcuterie/boards POST', error);

@@ -5,6 +5,7 @@ import { CHARCUTERIE_SCHEMA_SQL } from './charcuterie/schema';
 import { EVENTS_SCHEMA_SQL } from './events/schema';
 import { IDEAS_SCHEMA_SQL } from './ideas/schema';
 import { purgeExpiredArchives } from './archive';
+import { adoptUnownedRows, ensureOwnerColumns } from './ownership';
 
 const DB_PATH = process.env.DATABASE_PATH || path.join(process.cwd(), 'cookbook.db');
 let db: Database.Database | null = null;
@@ -205,6 +206,14 @@ export function getDb(): Database.Database {
     ensureColumn(db, 'books', 'cover', 'TEXT');
     // Backfill the FTS index the first time it's created against an existing DB
     // (the triggers only cover rows written after the virtual table exists).
+    // Whose row is it. Added last, so every table it names already exists --
+    // including the charcuterie, dinners and ideas tables, which come from
+    // their own schema files above.
+    ensureColumn(db, 'recipe_archive', 'owner_id', 'TEXT');
+    ensureOwnerColumns(db);
+    // Everything written before accounts existed belongs to the owner. Fills
+    // NULLs only; it never takes a row away from whoever already holds it.
+    adoptUnownedRows(db);
     const ftsCount = (db.prepare('SELECT count(*) AS c FROM recipes_fts').get() as { c: number }).c;
     const recipeCount = (db.prepare('SELECT count(*) AS c FROM recipes').get() as { c: number }).c;
     if (ftsCount === 0 && recipeCount > 0) {
