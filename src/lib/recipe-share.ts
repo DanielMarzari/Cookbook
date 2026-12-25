@@ -77,8 +77,23 @@ export function getSharedRecipe(token: string): SharedRecipe | null {
   const recipe = db
     .prepare('SELECT * FROM recipes WHERE share_token = ?')
     .get(token) as RecipeRow | undefined;
-  if (!recipe) return null;
+  return recipe ? sheetFromRow(recipe) : null;
+}
 
+/**
+ * The same sheet, found by id, for the owner's own printout. No token is
+ * read or minted: printing a recipe must never be what makes it public.
+ * The caller checks ownership first (see ownsRecipe).
+ */
+export function getSheetRecipeById(recipeId: string): SharedRecipe | null {
+  const recipe = getDb()
+    .prepare('SELECT * FROM recipes WHERE id = ?')
+    .get(recipeId) as RecipeRow | undefined;
+  return recipe ? sheetFromRow(recipe) : null;
+}
+
+function sheetFromRow(recipe: RecipeRow): SharedRecipe {
+  const db = getDb();
   const ingredients = db
     .prepare(
       `SELECT name, quantity, unit, notes, section FROM recipe_ingredients

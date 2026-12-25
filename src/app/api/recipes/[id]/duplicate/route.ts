@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const now = new Date().toISOString();
     const title = asVariation
       ? (body?.title || `${source.title} variation`).trim()
-      : copyTitle(db, source.title || 'Untitled');
+      : (typeof body?.title === 'string' && body.title.trim()) || copyTitle(db, source.title || 'Untitled');
 
     // One transaction so a partial copy can never be left behind.
     const duplicate = db.transaction(() => {

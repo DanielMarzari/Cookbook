@@ -327,6 +327,31 @@ export default function EditRecipePage() {
     }
   };
 
+  // Delete lives here, at the foot of the editor, rather than in the recipe's
+  // action row: it is the one thing you cannot take back, so it sits behind
+  // Edit. This page edits exactly one recipe — a branch has its own id — so
+  // deleting here removes this one, never the stem it hangs off.
+  const [deleting, setDeleting] = useState(false);
+  const handleDelete = async () => {
+    const name = title.trim() || 'this recipe';
+    if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+    setDeleting(true);
+    // Stop autosave first, so a pending save can't write to a recipe that is gone.
+    initialLoadDone.current = false;
+    try {
+      const parent = await api.recipes.get(id).then((r) => r.parent_recipe_id ?? null).catch(() => null);
+      const res = await api.recipes.delete(id);
+      if (!res.ok) throw new Error(String(res.status));
+      toast.success(`Deleted "${name}"`);
+      router.push(parent ? `/recipes/${parent}` : '/');
+    } catch (err) {
+      console.error('Error deleting recipe:', err);
+      toast.error('Failed to delete recipe');
+      initialLoadDone.current = true;
+      setDeleting(false);
+    }
+  };
+
   // Autosave: debounce 1.5s after any change
   const doAutosave = useCallback(async () => {
     if (!initialLoadDone.current || !title.trim()) return;
@@ -1262,6 +1287,21 @@ export default function EditRecipePage() {
             >
               Done
             </Link>
+          </div>
+
+          {/* The one thing here that can't be undone, kept apart at the very end. */}
+          <div className="border-t border-border pt-6 mt-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-text-secondary max-w-[52ch]">
+              Deleting removes this recipe for good — its ingredients, steps, photos and history.
+            </p>
+            <button
+              type="button"
+              onClick={handleDelete}
+              disabled={deleting}
+              className="px-4 py-2 border border-red-600 text-red-600 text-sm hover:bg-red-600 hover:text-white transition-colors disabled:opacity-50"
+            >
+              {deleting ? 'Deleting…' : 'Delete recipe'}
+            </button>
           </div>
         </div>
       </div>

@@ -310,11 +310,12 @@ export default function RecipeDetailPage() {
 
   // Duplicating lands you straight in the editor on the copy — the point is
   // almost always to change something (a variation, a scaled batch).
-  const handleDuplicateRecipe = async () => {
+  const handleDuplicateRecipe = async (title?: string) => {
     if (!recipe || duplicating) return;
+    setBranching(false);
     setDuplicating(true);
     try {
-      const copy = await api.recipes.duplicate(shownId);
+      const copy = await api.recipes.duplicate(shownId, title);
       toast.success(`Created "${copy.title}"`);
       router.push(`/recipes/${copy.id}/edit`);
     } catch (err) {
@@ -368,6 +369,7 @@ export default function RecipeDetailPage() {
   // Draft: stage this recipe's current state so edits stay uncommitted.
   const handleDraft = async () => {
     if (!recipe || duplicating) return;
+    setBranching(false);
     setDuplicating(true);
     try {
       const { current } = await api.recipes.getDraft(shownId);
@@ -378,24 +380,6 @@ export default function RecipeDetailPage() {
       console.error('Error starting draft:', err);
       toast.error('Failed to start a draft');
       setDuplicating(false);
-    }
-  };
-
-  // Deletes whatever is on screen. Reading a branch and pressing Delete has to
-  // remove that branch, not the stem it hangs off — the confirm names it so
-  // there is no doubt which one is going.
-  const handleDeleteRecipe = async () => {
-    if (!recipe) return;
-    const title = version?.title ?? recipe.title;
-    if (!confirm(`Are you sure you want to delete "${title}"? This cannot be undone.`)) return;
-    try {
-      await api.recipes.delete(shownId);
-      toast.success(`Deleted "${title}"`);
-      if (version) { setVersion(null); router.refresh(); }
-      else router.push('/');
-    } catch (err) {
-      console.error('Error deleting recipe:', err);
-      toast.error('Failed to delete recipe');
     }
   };
 
@@ -538,12 +522,11 @@ export default function RecipeDetailPage() {
           <ShareRecipe recipeId={shownId} title={recipe.title} />
           {/* Only on a copy that came from somebody else's cookbook. */}
           {recipe.origin_recipe_id && <SendVersionBack recipeId={shownId} />}
-          <button onClick={handleDuplicateRecipe} disabled={duplicating} className="tlink text-text-secondary hover:text-text disabled:opacity-50">
-            {duplicating ? 'Duplicating…' : 'Duplicate'}
+          {/* Branch, draft and copy are one decision — which kind of version —
+              so they share one button. Delete lives at the foot of the editor. */}
+          <button onClick={() => setBranching(true)} disabled={duplicating} className="tlink text-text-secondary hover:text-text disabled:opacity-50">
+            {duplicating ? 'Working…' : 'New version'}
           </button>
-          <button onClick={() => setBranching(true)} disabled={duplicating} className="tlink text-text-secondary hover:text-text disabled:opacity-50">Branch</button>
-          <button onClick={handleDraft} disabled={duplicating} className="tlink text-text-secondary hover:text-text disabled:opacity-50">Draft</button>
-          <button onClick={handleDeleteRecipe} className="tlink text-text-secondary hover:text-text">Delete</button>
         </div>
       </div>
 
@@ -816,6 +799,8 @@ export default function RecipeDetailPage() {
           onClose={() => setBranching(false)}
           onCreate={createBranch}
           onAdopt={adoptBranch}
+          onDraft={handleDraft}
+          onCopy={(title) => handleDuplicateRecipe(title)}
         />
       )}
 
