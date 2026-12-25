@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import type { Contributor } from '@/lib/contributors';
 import type { Invite } from '@/lib/invites';
 import type { Share, ShareSubject } from '@/lib/shares';
 import type { User } from '@/lib/users';
@@ -26,10 +27,12 @@ function daysLeft(iso: string | null): string {
 export default function AccountsManager({
   accounts: initialAccounts,
   invites: initialInvites,
+  contributors: initialContributors,
   subjects,
   shares: initialShares,
 }: {
   accounts: User[];
+  contributors: Contributor[];
   invites: Invite[];
   subjects: ShareSubject[];
   shares: NamedShare[];
@@ -37,6 +40,7 @@ export default function AccountsManager({
   const [accounts, setAccounts] = useState(initialAccounts);
   const [invites, setInvites] = useState(initialInvites);
   const [shares, setShares] = useState(initialShares);
+  const [contributors, setContributors] = useState(initialContributors);
   const [picked, setPicked] = useState('');
   const [label, setLabel] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,6 +115,25 @@ export default function AccountsManager({
       const body = await res.json().catch(() => ({}));
       setError(body.error || 'Could not close that account.');
     }
+  };
+
+  const toggleContributor = async (id: string, hidden: boolean) => {
+    const previous = contributors;
+    // Flip it in place first: this is a view setting, and a switch that waits
+    // on the network to move feels broken even when it is working.
+    setContributors((prev) => prev.map((c) => (c.id === id ? { ...c, hidden } : c)));
+    const res = await fetch('/api/contributors', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contributor_id: id, hidden }),
+    });
+    if (!res.ok) {
+      setContributors(previous);
+      setError('Could not change that.');
+      return;
+    }
+    const body = await res.json().catch(() => null);
+    if (body?.contributors) setContributors(body.contributors);
   };
 
   const shareLinkFor = (token: string) =>
@@ -209,6 +232,65 @@ export default function AccountsManager({
             </li>
           ))}
         </ul>
+      </section>
+
+      <section>
+        <h2 className="text-xs uppercase tracking-wide text-text-secondary mb-4">
+          Versions sent to you
+        </h2>
+        <p className="text-sm text-text-secondary leading-relaxed mb-6 max-w-prose">
+          When somebody sends a version back, it appears as a branch beside your recipe. Turn
+          someone off here and their versions stop showing anywhere — the library, search, the
+          planner, and the branch chips on the recipe itself. Nothing is deleted; turning them
+          back on brings every version straight back.
+        </p>
+
+        {contributors.length === 0 ? (
+          <p className="text-sm text-text-secondary">
+            No one else has an account yet. Invite somebody below.
+          </p>
+        ) : (
+          <ul>
+            {contributors.map((c) => (
+              <li
+                key={c.id}
+                className="border-t border-border py-3 flex items-baseline justify-between gap-4"
+              >
+                <span className="text-text">
+                  {c.display_name}
+                  <span className="text-text-secondary">
+                    {' · '}
+                    {c.sent === 0
+                      ? 'nothing sent yet'
+                      : `${c.sent} version${c.sent === 1 ? '' : 's'} sent`}
+                    {c.hidden && c.sent > 0 && ' · hidden'}
+                  </span>
+                </span>
+                <button
+                  onClick={() => toggleContributor(c.id, !c.hidden)}
+                  role="switch"
+                  aria-checked={!c.hidden}
+                  aria-label={`Show ${c.display_name}'s versions`}
+                  className="shrink-0 inline-flex items-center gap-2 text-xs text-text-secondary hover:text-text"
+                >
+                  <span
+                    aria-hidden
+                    className={`inline-block w-7 h-4 border transition-colors ${
+                      c.hidden ? 'border-border' : 'border-text bg-text'
+                    }`}
+                  >
+                    <span
+                      className={`block w-3 h-3 mt-[1.5px] transition-transform ${
+                        c.hidden ? 'translate-x-[2px] bg-text-secondary' : 'translate-x-[13px] bg-white'
+                      }`}
+                    />
+                  </span>
+                  {c.hidden ? 'hidden' : 'showing'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section>

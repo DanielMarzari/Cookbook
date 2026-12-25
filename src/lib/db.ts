@@ -214,6 +214,22 @@ export function getDb(): Database.Database {
     // sent back it names the copy the version was made from. Always "the
     // recipe this one was made from".
     ensureColumn(db, 'recipes', 'origin_recipe_id', 'TEXT');
+    // Who sent this version. Stored rather than derived through
+    // origin_recipe_id so hiding somebody's contributions is a plain column
+    // test instead of a join on every recipe query.
+    if (ensureColumn(db, 'recipes', 'contributed_by', 'TEXT')) {
+      // Branches that arrived before the column existed still know where they
+      // came from, so fill it in from the recipe each was made out of.
+      db.exec(`
+        UPDATE recipes SET contributed_by = (
+          SELECT src.owner_id FROM recipes src WHERE src.id = recipes.origin_recipe_id
+        )
+        WHERE parent_recipe_id IS NOT NULL
+          AND origin_recipe_id IS NOT NULL
+          AND contributed_by IS NULL
+      `);
+    }
+    db.exec('CREATE INDEX IF NOT EXISTS idx_recipes_contributed ON recipes(contributed_by)');
     db.exec('CREATE INDEX IF NOT EXISTS idx_recipes_origin ON recipes(origin_recipe_id)');
     ensureColumn(db, 'recipe_archive', 'owner_id', 'TEXT');
     ensureOwnerColumns(db);

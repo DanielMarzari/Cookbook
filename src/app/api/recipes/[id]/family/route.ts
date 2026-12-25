@@ -3,6 +3,8 @@ import { getDb } from '@/lib/db';
 import { recipeFamily, diffIngredients, describeDiff, IngredientLine } from '@/lib/variations';
 import type { InstructionStep } from '@/lib/types';
 import { denyUnlessMine } from '@/lib/guard';
+import { hiddenContributorIds } from '@/lib/contributors';
+import { getSessionUser } from '@/lib/session';
 
 /**
  * A recipe's whole family — the base, its variations, and for each variation
@@ -15,8 +17,19 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (denied) return denied;
   try {
     const db = getDb();
-    const { base, variations } = recipeFamily(db, id);
+    const family = recipeFamily(db, id);
+    const base = family.base;
     if (!base) return NextResponse.json({ error: 'Recipe not found' }, { status: 404 });
+
+    // Versions from someone whose contributions are hidden do not appear on
+    // the recipe either -- otherwise the setting would only tidy the library
+    // and leave the branch chips behind, which is the half of it people
+    // actually look at.
+    const viewer = await getSessionUser();
+    const hidden = viewer ? hiddenContributorIds(viewer.id) : [];
+    const variations = hidden.length
+      ? family.variations.filter((v) => !v.contributed_by || !hidden.includes(v.contributed_by))
+      : family.variations;
 
     const ingredientsOf = db.prepare(
       `SELECT name, quantity, unit, notes, section, ingredient_id,

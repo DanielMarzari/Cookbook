@@ -55,6 +55,20 @@ CREATE TABLE IF NOT EXISTS invites (
 -- What crosses is a COPY. The recipes that land in the other account are their
 -- own rows, theirs to change, and nothing that happens to them afterwards
 -- reaches back here on its own.
+-- Whose contributions the viewer has chosen not to look at.
+--
+-- A row here hides, site-wide for one person, every recipe another person
+-- sent them. It is a view setting and nothing else: the recipes stay exactly
+-- where they are, and clearing the row brings them straight back. Keyed by
+-- viewer as well as contributor, so this stays correct if more than one
+-- person is ever on the receiving end of a send.
+CREATE TABLE IF NOT EXISTS hidden_contributors (
+  viewer_id TEXT NOT NULL,
+  contributor_id TEXT NOT NULL,
+  hidden_at TEXT,
+  PRIMARY KEY (viewer_id, contributor_id)
+);
+
 CREATE TABLE IF NOT EXISTS shares (
   token TEXT PRIMARY KEY,
   kind TEXT NOT NULL,            -- collection | source

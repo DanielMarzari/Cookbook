@@ -3,6 +3,7 @@ import { getDb, hydrateRecipe, toFtsQuery } from '@/lib/db';
 import { Recipe } from '@/lib/types';
 import { resolvePhoto } from '@/lib/variations';
 import { requireUser, Unauthorized } from '@/lib/session';
+import { visibleRecipesClause } from '@/lib/contributors';
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,6 +24,24 @@ export async function GET(request: NextRequest) {
     // into the base query rather than appended as a condition, so a future
     // branch that forgets to add it cannot exist.
     const params: any[] = [user.id];
+
+    // Versions sent by somebody whose contributions you have hidden. Applied
+    // here, beside the owner filter, so it reaches search, the planner,
+    // grocery and collections at once -- the setting says site-wide, and this
+    // is where site-wide actually means something.
+    const visible = visibleRecipesClause(user.id, 'r');
+    query += visible.clause;
+    params.push(...visible.params);
+
+    // The branch count above must not advertise versions that are hidden, or
+    // a recipe reads "1 variation" and then shows none.
+    if (visible.clause) {
+      query = query.replace(
+        'WHERE v.parent_recipe_id = r.id',
+        `WHERE v.parent_recipe_id = r.id${visibleRecipesClause(user.id, 'v').clause}`
+      );
+      params.unshift(...visible.params);
+    }
 
     const search = searchParams.get('search');
     if (search) {

@@ -95,7 +95,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
            prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
            instructions, source_url, source_name, source_author, source_type,
            notes, yield_quantity, yield_unit, meal_type, craft, source_id,
-           parent_recipe_id, variation_of_label, origin_recipe_id,
+           parent_recipe_id, variation_of_label, origin_recipe_id, contributed_by,
            is_favorite, is_signature, status, is_mine, created_at, updated_at,
            -- The branch lives in THEIR library, so it is theirs. That is what
            -- makes it visible on their recipe page at all.
@@ -105,9 +105,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
                 prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
                 instructions, source_url, source_name, source_author, source_type,
                 notes, yield_quantity, yield_unit, meal_type, craft, source_id,
-                ?, ?, ?, 0, 0, 'new', 0, ?, ?, ?
+                ?, ?, ?, ?, 0, 0, 'new', 0, ?, ?, ?
            FROM recipes WHERE id = ?`
-      ).run(branchId, baseId, label, mine.id, now, now, original.owner_id, mine.id);
+      ).run(branchId, baseId, label, mine.id, user.id, now, now, original.owner_id, mine.id);
     }
 
     // The lines are replaced wholesale rather than diffed: this branch mirrors

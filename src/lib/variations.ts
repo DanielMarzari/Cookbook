@@ -13,6 +13,9 @@ export interface FamilyMember {
   image_url: string | null;
   variation_of_label: string | null;
   parent_recipe_id: string | null;
+  // Who sent this version, when it arrived from somebody else's cookbook.
+  // Null on anything made here.
+  contributed_by: string | null;
   // The marks travel with the member because they belong to the branch, not to
   // the family: the sourdough version can be the signature while the base is
   // still being worked out.
@@ -54,7 +57,7 @@ export const FAMILY_COLUMNS =
   'id, title, image_url, variation_of_label, parent_recipe_id, is_favorite, is_signature, status, ' +
   'description, notes, cuisine_type, craft, servings, prep_time_minutes, cook_time_minutes, ' +
   'total_time_minutes, yield_quantity, yield_unit, difficulty, source_url, source_name, ' +
-  'source_id, source_author, image_position, image_zoom, image_rotation';
+  'source_id, source_author, image_position, image_zoom, image_rotation, contributed_by';
 
 export interface IngredientLine {
   name: string;
