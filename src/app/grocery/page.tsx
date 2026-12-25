@@ -114,7 +114,7 @@ export default function GroceryPage() {
       const data = await api.groceryListItems.create({
         list_id: activeListId,
         name: itemForm.name,
-        quantity: itemForm.quantity,
+        quantity: itemForm.quantity || 1,
         unit: itemForm.unit,
         category: itemForm.category,
         checked: false,
@@ -516,7 +516,7 @@ export default function GroceryPage() {
                   <QuantityInput
                     value={itemForm.quantity}
                     placeholder="1"
-                    onChange={(n) => setItemForm({ ...itemForm, quantity: n || 1 })}
+                    onChange={(n) => setItemForm({ ...itemForm, quantity: n })}
                     className="w-full px-4 py-3 rounded-lg border border-border bg-background text-text focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>

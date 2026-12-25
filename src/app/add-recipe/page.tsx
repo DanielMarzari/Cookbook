@@ -9,6 +9,7 @@ import { toast } from '@/lib/toast';
 import { Recipe, RecipeIngredient, Tag } from '@/lib/types';
 import { titleCaseIngredient } from '@/lib/utils';
 import QuantityInput from '@/components/QuantityInput';
+import NumberInput from '@/components/NumberInput';
 import { UNITS } from '@/lib/constants';
 import { useCuisines } from '@/lib/useCuisines';
 import { usePrompt } from '@/components/Prompt';
@@ -800,34 +801,28 @@ export default function AddRecipePage() {
                 <div className="grid grid-cols-3 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-text-secondary mb-1">Prep Time (min)</label>
-                    <input
-                      type="number"
-                      name="prep_time_minutes"
+                    <NumberInput
                       placeholder="15"
                       value={formData.prep_time_minutes}
-                      onChange={handleInputChange}
+                      onChange={(n) => setFormData((prev) => ({ ...prev, prep_time_minutes: n }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-text-secondary mb-1">Cook Time (min)</label>
-                    <input
-                      type="number"
-                      name="cook_time_minutes"
+                    <NumberInput
                       placeholder="30"
                       value={formData.cook_time_minutes}
-                      onChange={handleInputChange}
+                      onChange={(n) => setFormData((prev) => ({ ...prev, cook_time_minutes: n }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-text-secondary mb-1">Servings</label>
-                    <input
-                      type="number"
-                      name="servings"
+                    <NumberInput
                       placeholder="4"
                       value={formData.servings}
-                      onChange={handleInputChange}
+                      onChange={(n) => setFormData((prev) => ({ ...prev, servings: n }))}
                       className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>

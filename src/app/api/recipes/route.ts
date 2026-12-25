@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
       body.prep_time_minutes || 0,
       body.cook_time_minutes || 0,
       body.total_time_minutes || 0,
-      body.servings || 1,
+      body.servings || null,
       JSON.stringify(body.instructions || []),
       body.source_url || null,
       body.source_name || null,

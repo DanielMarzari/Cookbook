@@ -9,6 +9,7 @@ import { RecipePhoto } from '@/lib/types';
 import { ArrowLeft, Plus, X, Loader, RotateCw, Trash2, GripVertical, Check, Upload, Star } from 'lucide-react';
 import { titleCaseIngredient } from '@/lib/utils';
 import QuantityInput from '@/components/QuantityInput';
+import NumberInput from '@/components/NumberInput';
 import { framingStyle, parsePosition, buildPosition } from '@/lib/image';
 import { fileToResizedDataUrl } from '@/lib/photo';
 import { toast } from '@/lib/toast';
@@ -742,28 +743,25 @@ export default function EditRecipePage() {
               <div className="grid grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs text-text-secondary mb-1">Prep Time (min)</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     value={prepTime}
-                    onChange={(e) => setPrepTime(parseInt(e.target.value) || 0)}
+                    onChange={setPrepTime}
                     className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div>
                   <label className="block text-xs text-text-secondary mb-1">Cook Time (min)</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     value={cookTime}
-                    onChange={(e) => setCookTime(parseInt(e.target.value) || 0)}
+                    onChange={setCookTime}
                     className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
                 <div>
                   <label className="block text-xs text-text-secondary mb-1">Servings</label>
-                  <input
-                    type="number"
+                  <NumberInput
                     value={servings}
-                    onChange={(e) => setServings(parseInt(e.target.value) || 1)}
+                    onChange={setServings}
                     className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>
