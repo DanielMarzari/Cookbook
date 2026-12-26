@@ -4,14 +4,15 @@ import type { Cut, Item } from './types';
 /**
  * Photo keys: one ingredient, or one ingredient arranged a particular way.
  *
- * An ingredient does not look like one thing. Prosciutto is a standing ruffle,
- * a spiral down a breadstick, or a slump over a melon wedge, and a photograph of
- * the ruffle is actively wrong on the board when you picked the wraps. So a
- * photo can be filed against the arrangement, not just the ingredient.
+ * An ingredient does not always look like one thing. Soppressata is a flat red
+ * coin and it is a rose, and a photograph of the coin is actively wrong on the
+ * board when you picked the rose. So a photo can be filed against the
+ * arrangement, not just the ingredient. Only where the shape truly differs —
+ * see `ownPhoto` on `Cut`, which decides what gets a slot here.
  *
  * The key is the ingredient id, optionally followed by `--` and the arrangement
- * slug: `prosciutto`, `prosciutto--the-ruffle`. It doubles as the filename on
- * disk, which is why it stays inside `[a-z0-9-]+`.
+ * slug: `soppressata`, `soppressata--salami-rose`. It doubles as the filename
+ * on disk, which is why it stays inside `[a-z0-9-]+`.
  *
  * `--` is the separator because no ingredient id contains one (checked across
  * all 202), so splitting on the first `--` always recovers the ingredient --
@@ -89,11 +90,19 @@ export function photoKeyChain(itemId: string, cutName?: string | null): string[]
   return specific === itemId ? [itemId] : [specific, itemId];
 }
 
-/** Arrangements worth photographing separately.
+/**
+ * The arrangements of this ingredient worth photographing separately.
  *
- * An ingredient with a single arrangement has nothing to distinguish -- its one
- * picture is already that arrangement's picture -- so it is left out rather
- * than padding the list with 164 rows that can never differ from their parent. */
+ * This used to be "every arrangement, if there is more than one", which filed
+ * a photo slot against each of a hundred ways to put a thing on a board. Most
+ * of them wanted the same picture twice: almonds in a bowl and almonds filling
+ * a gap are one photograph of almonds. Now each arrangement has to say so —
+ * see `ownPhoto` on `Cut` for what earns it.
+ *
+ * Note it no longer depends on how many arrangements an ingredient has. One
+ * distinct shape among three ordinary ones still gets its own row, because the
+ * question is whether the picture differs, not how much company it keeps.
+ */
 export function photographableCuts(item: Item): Cut[] {
-  return item.cuts.length > 1 ? item.cuts : [];
+  return item.cuts.filter((c) => c.ownPhoto);
 }

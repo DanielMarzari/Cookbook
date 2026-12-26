@@ -12,14 +12,14 @@ export const metadata = { title: "Ingredient photos · Charcuterie · Cookbook" 
  * Where the photography gets finished by hand.
  *
  * Two kinds of row. An ingredient, which is the picture used wherever nothing
- * more specific exists — and an arrangement, which is that ingredient cut and
- * laid out a particular way. Prosciutto ruffled, spiralled down a breadstick
- * and slumped over melon are three different photographs of the same packet,
- * and the board picks whichever matches the arrangement you chose.
+ * more specific exists — and an arrangement, which is that ingredient given a
+ * shape a photograph of the plain thing would not show. A salami rose, a fruit
+ * flower, prosciutto ruffled: the board picks whichever matches what you chose.
  *
- * Only ingredients with more than one arrangement get arrangement rows. A
- * single-arrangement ingredient has nothing to tell apart: its one picture is
- * already that arrangement's picture.
+ * An arrangement only gets a row if its `ownPhoto` is set, which is a judgement
+ * about the picture and not about the food. Plenty of good arrangements are
+ * left off: stacking crackers is a fine instruction and a redundant photograph.
+ * See `ownPhoto` on `Cut` for where the line sits.
  */
 export default function PhotoDeskPage() {
   // How many curated themes reach for this ingredient. Doing the ones that land
@@ -92,10 +92,11 @@ export default function PhotoDeskPage() {
       </p>
       <p className="text-[13px] text-text-secondary leading-[1.6] max-w-[70ch] mb-8">
         <span className="text-text">{arrangements}</span>{' '}
-        arrangements can take a picture of their own — prosciutto ruffled looks nothing like
-        prosciutto spiralled down a breadstick, and the board uses whichever one you chose. An arrangement with
-        no picture of its own falls back to its ingredient&rsquo;s, so there is no gap to fill before a board
-        looks right.
+        arrangements can take a picture of their own — a salami rose and a slice of salami are not the same
+        photograph, and the board uses whichever one you chose. Only shapes that genuinely look different are
+        listed: crackers stacked or stood on edge are still just crackers, and anything that would photograph
+        as two ingredients belongs to neither. An arrangement with no picture of its own falls back to its
+        ingredient&rsquo;s, so there is no gap to fill before a board looks right.
       </p>
       <PhotoDesk rows={rows} />
     </div>

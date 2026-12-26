@@ -152,7 +152,8 @@ export default function PhotoDesk({ rows }: { rows: PhotoRow[] }) {
               <div className="flex items-baseline gap-3 border-b border-text pb-1.5 mb-4">
                 <h2 className="text-[15px] text-text">{r.name}</h2>
                 <span className="text-[11.5px] text-text-secondary">
-                  {r.arrangements.length} arrangements
+                  {r.arrangements.length}{' '}
+                  {r.arrangements.length === 1 ? 'arrangement' : 'arrangements'}
                 </span>
                 {!custom.has(r.key) && !r.verified && (
                   <span className="text-[11.5px] text-text-secondary">

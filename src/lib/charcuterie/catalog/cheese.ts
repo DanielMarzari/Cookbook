@@ -15,6 +15,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -22,6 +23,7 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Crown Cut",
+        ownPhoto: true,
         how: "Leave the wheel whole, slice the top rind off in a disc and lift it away like a lid. The paste slumps outward as it warms.",
         motif: "round",
         flair: "Pour hot honey into the well and let it run over the sides.",
@@ -29,12 +31,14 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Wedge Fan",
+        ownPhoto: true,
         how: "Halve the wheel, then cut wedges from the centre point out. Fan them so every piece shows a stripe of rind.",
         motif: "wedge",
         effort: 1,
       },
       {
         name: "Baked Whole",
+        ownPhoto: true,
         how: "Score the top in a crosshatch, bake 15 min at 350°F, and set it on the board still in its dish. Everything else arranges around it.",
         motif: "round",
         effort: 3,
@@ -53,6 +57,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -60,12 +65,14 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Wedge Fan",
+        ownPhoto: true,
         how: "Cut from the centre like a pie, eight wedges, fanned in a quarter-circle.",
         motif: "wedge",
         effort: 1,
       },
       {
         name: "Spoon Service",
+        ownPhoto: true,
         how: "Take the top rind off a room-temp wheel and leave a spoon in it. Let people dig.",
         motif: "round",
         effort: 1,
@@ -84,12 +91,14 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "Thick Batons",
+        ownPhoto: true,
         how: "Cut cold into finger-width batons, then let them come to room temp on the board. They'll soften into shape.",
         motif: "batons",
         effort: 1,
       },
       {
         name: "Half-Wheel Slump",
+        ownPhoto: true,
         how: "Halve it, cut side up, and do nothing else. It will collapse gracefully over 20 minutes.",
         motif: "wedge",
         effort: 1,
@@ -108,6 +117,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "Torn Open",
+        ownPhoto: true,
         how: "Set it whole in a shallow bowl and tear the top open at the table so the cream floods out. Salt, pepper, oil.",
         motif: "round",
         flair: "Tear it *after* guests arrive. This is a spectator sport.",
@@ -176,6 +186,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "Herb-Rolled Log",
+        ownPhoto: true,
         how: "Roll the log in chopped herbs, cracked pepper and lemon zest, then slice into coins with dental floss — a knife smears it.",
         motif: "shingle",
         flair: "Floss, not a knife. Every time.",
@@ -243,6 +254,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -250,6 +262,7 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Classic Triangles",
+        ownPhoto: true,
         how: "Cut the wedge into thin triangles, rind on, and shingle them so the dark rind stripes repeat down the row.",
         motif: "shingle",
         flair: "That rind stripe is free graphic design. Use it.",
@@ -275,6 +288,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -282,6 +296,7 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Rustic Shards",
+        ownPhoto: true,
         how: "Drive a short cheese pick in at an angle and lever chunks off. Never slice a gouda this old — you want the fracture.",
         motif: "crumble",
         flair: "The uneven edges catch the light. That's the whole point.",
@@ -325,6 +340,7 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Snapped Shards",
+        ownPhoto: true,
         how: "Score a slab and snap it by hand into irregular planes. Scatter, don't align.",
         motif: "crumble",
         effort: 1,
@@ -343,6 +359,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -350,6 +367,7 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Craggy Chunks",
+        ownPhoto: true,
         how: "Break along the natural crumble lines. Leave the cloth rind on one face for contrast.",
         motif: "crumble",
         effort: 1,
@@ -387,6 +405,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -431,6 +450,7 @@ export const CHEESES: Item[] = [
     cuts: [
       {
         name: "The M",
+        ownPhoto: true,
         how: "Cut the round into even triangles, then flip every other one so points alternate up and down. Close the row up until the edges touch and the whole thing reads as a zigzag.",
         motif: "mwave",
         flair: "Costs nothing beyond cutting it straight, and it's the difference between a wedge of cheese and a plated one.",
@@ -438,6 +458,7 @@ export const CHEESES: Item[] = [
       },
       {
         name: "Rind-Striped Wedges",
+        ownPhoto: true,
         how: "Cut thin wedges keeping the black rind on every piece, then fan them so the dark edge repeats.",
         motif: "wedge",
         effort: 1,

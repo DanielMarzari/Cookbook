@@ -15,6 +15,7 @@ export const MEATS: Item[] = [
     cuts: [
       {
         name: "The Ruffle",
+        ownPhoto: true,
         how: "Pinch each slice at the centre and let the edges fall into loose folds. Never lay it flat — flat prosciutto looks like lunch meat.",
         motif: "ruffle",
         flair: "Air is the ingredient. Aim for more air than meat.",
@@ -46,6 +47,7 @@ export const MEATS: Item[] = [
     cuts: [
       {
         name: "Salami Rose",
+        ownPhoto: true,
         how: "Drape slices over the rim of a wine glass, overlapping halfway, all the way around. Add a second layer inside. Invert onto the board and lift the glass away.",
         motif: "rose",
         flair: "The single highest ratio of gasps to effort in all of food.",
@@ -53,6 +55,7 @@ export const MEATS: Item[] = [
       },
       {
         name: "Salami River",
+        ownPhoto: true,
         how: "Fold each slice in quarters into a fan, then shingle the fans in a meandering line across the board.",
         motif: "shingle",
         effort: 1,
@@ -77,12 +80,14 @@ export const MEATS: Item[] = [
     cuts: [
       {
         name: "Quarter Folds",
+        ownPhoto: true,
         how: "Fold each slice in half, then half again, and stand the fans up in a row like a deck of cards mid-shuffle.",
         motif: "shingle",
         effort: 1,
       },
       {
         name: "Salami Rose",
+        ownPhoto: true,
         how: "Wine-glass method: overlap slices around the rim, invert, lift.",
         motif: "rose",
         effort: 2,
@@ -119,6 +124,7 @@ export const MEATS: Item[] = [
     cuts: [
       {
         name: "Salami Rose",
+        ownPhoto: true,
         how: "Drape slices over the rim of a wine glass, overlapping halfway round, four or five deep. Press a saucer on top, invert onto the board and lift the glass away — the slices fall open into petals.",
         motif: "rose",
         flair: "The one thing on a board people always ask about. It takes ninety seconds.",
@@ -132,6 +138,7 @@ export const MEATS: Item[] = [
       },
       {
         name: "Crisped Cups",
+        ownPhoto: true,
         how: "Pan-fry the coins 60 seconds a side; they curl into little cups. Serve warm, in a bowl, with the paprika oil.",
         motif: "cluster",
         effort: 2,
@@ -205,6 +212,7 @@ export const MEATS: Item[] = [
     cuts: [
       {
         name: "Cloud Folds",
+        ownPhoto: true,
         how: "Slice paper-thin and gather each sheet loosely into a puff. It should look like a pink cloud, not a slice.",
         motif: "drape",
         flair: "Pistachio dust over the top ties it back to the studs inside.",
@@ -212,6 +220,7 @@ export const MEATS: Item[] = [
       },
       {
         name: "Thick Cubes",
+        ownPhoto: true,
         how: "Cut a half-inch slab into cubes and spear each with a pick. Very Bologna, very correct.",
         motif: "cube",
         effort: 1,
