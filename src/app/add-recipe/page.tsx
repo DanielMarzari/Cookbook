@@ -9,6 +9,7 @@ import { toast } from '@/lib/toast';
 import { Recipe, RecipeIngredient, Tag } from '@/lib/types';
 import { titleCaseIngredient } from '@/lib/utils';
 import QuantityInput from '@/components/QuantityInput';
+import StepList from '@/components/StepList';
 import NumberInput from '@/components/NumberInput';
 import { UNITS } from '@/lib/constants';
 import { useCuisines } from '@/lib/useCuisines';
@@ -195,36 +196,6 @@ export default function AddRecipePage() {
     setFormData((prev) => ({
       ...prev,
       ingredients: prev.ingredients.filter((_, i) => i !== idx),
-    }));
-  };
-
-  const addInstruction = () => {
-    setFormData((prev) => ({
-      ...prev,
-      instructions: [
-        ...prev.instructions,
-        { text: '', timer_minutes: undefined, timer_label: '' },
-      ],
-    }));
-  };
-
-  const updateInstruction = (
-    idx: number,
-    field: keyof FormRecipe['instructions'][0],
-    value: string | number | undefined
-  ) => {
-    setFormData((prev) => ({
-      ...prev,
-      instructions: prev.instructions.map((inst, i) =>
-        i === idx ? { ...inst, [field]: value } : inst
-      ),
-    }));
-  };
-
-  const removeInstruction = (idx: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      instructions: prev.instructions.filter((_, i) => i !== idx),
     }));
   };
 
@@ -956,68 +927,11 @@ export default function AddRecipePage() {
                 Instructions
               </h2>
 
-              <div className="space-y-4">
-                {formData.instructions.map((inst, idx) => (
-                  <div key={idx} className="border border-border rounded-lg p-4">
-                    <div className="flex gap-2 mb-2">
-                      <span className="font-semibold text-primary">
-                        Step {idx + 1}
-                      </span>
-                      {formData.instructions.length > 1 && (
-                        <button
-                          onClick={() => removeInstruction(idx)}
-                          className="ml-auto p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
-                        >
-                          <X size={18} />
-                        </button>
-                      )}
-                    </div>
-
-                    <textarea
-                      placeholder="Instruction text"
-                      value={inst.text}
-                      onChange={(e) =>
-                        updateInstruction(idx, 'text', e.target.value)
-                      }
-                      rows={2}
-                      className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary mb-2"
-                    />
-
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="number"
-                        placeholder="Timer (minutes)"
-                        value={inst.timer_minutes || ''}
-                        onChange={(e) =>
-                          updateInstruction(
-                            idx,
-                            'timer_minutes',
-                            e.target.value ? parseInt(e.target.value) : undefined
-                          )
-                        }
-                        className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                      <input
-                        type="text"
-                        placeholder="Timer label"
-                        value={inst.timer_label || ''}
-                        onChange={(e) =>
-                          updateInstruction(idx, 'timer_label', e.target.value)
-                        }
-                        className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                onClick={addInstruction}
-                className="mt-4 flex items-center gap-2 px-4 py-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
-              >
-                <Plus size={20} />
-                Add Step
-              </button>
+              <StepList
+                steps={formData.instructions}
+                onChange={(instructions) => setFormData((prev) => ({ ...prev, instructions }))}
+                keepAtLeastOne
+              />
             </div>
 
             <button

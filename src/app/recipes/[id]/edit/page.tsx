@@ -20,6 +20,7 @@ import { useCrafts } from '@/lib/useCrafts';
 import { usePrompt } from '@/components/Prompt';
 import CascadePanel from '@/components/CascadePanel';
 import MenuNameField from '@/components/MenuNameField';
+import StepList from '@/components/StepList';
 
 
 interface FormIngredient {
@@ -586,18 +587,6 @@ export default function EditRecipePage() {
     setIngredients(prev => prev.filter((_, i) => i !== idx));
   };
 
-  const addInstruction = () => {
-    setInstructions(prev => [...prev, { text: '', timer_minutes: undefined, timer_label: '' }]);
-  };
-
-  const updateInstruction = (idx: number, field: keyof FormInstruction, value: string | number | undefined) => {
-    setInstructions(prev => prev.map((inst, i) => i === idx ? { ...inst, [field]: value } : inst));
-  };
-
-  const removeInstruction = (idx: number) => {
-    setInstructions(prev => prev.filter((_, i) => i !== idx));
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -1097,67 +1086,11 @@ export default function EditRecipePage() {
           <div className="bg-surface border border-border rounded-lg p-6 shadow-warm">
             <h2 className="text-2xl font-bold text-text mb-4">Instructions</h2>
 
-            <div className="space-y-4">
-              {instructions.map((inst, idx) => (
-                <div key={idx} className="border border-border rounded-lg p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="font-semibold text-primary">Step {idx + 1}</span>
-                    {sectionNames.length > 0 && (
-                      <select
-                        value={inst.section || ''}
-                        onChange={(e) => updateInstruction(idx, 'section', e.target.value)}
-                        className="text-sm px-2 py-1 border border-border rounded focus:outline-none focus:ring-2 focus:ring-primary text-text-secondary"
-                        aria-label={`Section for step ${idx + 1}`}
-                      >
-                        <option value="">No section</option>
-                        {sectionNames.map((s) => (
-                          <option key={s} value={s}>{s}</option>
-                        ))}
-                      </select>
-                    )}
-                    <button
-                      onClick={() => removeInstruction(idx)}
-                      className="ml-auto p-1 text-red-600 hover:bg-red-50 rounded transition-colors"
-                    >
-                      <X size={18} />
-                    </button>
-                  </div>
-
-                  <textarea
-                    placeholder="Instruction text"
-                    value={inst.text}
-                    onChange={(e) => updateInstruction(idx, 'text', e.target.value)}
-                    rows={2}
-                    className="w-full px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary mb-2"
-                  />
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="number"
-                      placeholder="Timer (minutes)"
-                      value={inst.timer_minutes || ''}
-                      onChange={(e) => updateInstruction(idx, 'timer_minutes', e.target.value ? parseInt(e.target.value) : undefined)}
-                      className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Timer label"
-                      value={inst.timer_label || ''}
-                      onChange={(e) => updateInstruction(idx, 'timer_label', e.target.value)}
-                      className="px-4 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <button
-              onClick={addInstruction}
-              className="mt-4 flex items-center gap-2 px-4 py-2 text-primary hover:bg-primary/10 rounded-lg transition-colors"
-            >
-              <Plus size={20} />
-              Add Step
-            </button>
+            <StepList
+              steps={instructions}
+              onChange={setInstructions}
+              sectionNames={sectionNames}
+            />
           </div>
 
           {/* Notes — what you learned making it, kept apart from the method */}
