@@ -26,6 +26,9 @@ export type MealPlanEntryWithRecipe = MealPlanEntry & {
 interface FetchOptions {
   method?: string;
   body?: any;
+  /** Abort the request when the caller stops caring — a tab change, a navigation.
+   *  Routes that honour it stop working too, rather than finishing into the void. */
+  signal?: AbortSignal;
 }
 
 async function fetchJson<T>(url: string, options?: FetchOptions): Promise<T> {
@@ -33,6 +36,7 @@ async function fetchJson<T>(url: string, options?: FetchOptions): Promise<T> {
     method: options?.method || 'GET',
     headers: { 'Content-Type': 'application/json' },
     body: options?.body ? JSON.stringify(options.body) : undefined,
+    signal: options?.signal,
   });
 
   if (!response.ok) {
@@ -190,10 +194,15 @@ export const api = {
         score: number;
         cuisine: { mix: { name: string; pct: number }[]; nudges: { name: string; add: string; delta: number }[] };
         tightestPairs: { a: string; b: string; harmony: number }[];
+      }>('/api/flavor/lab', { method: 'POST', body: { ids } }),
+    /** The slow half of the bench — see /api/flavor/next-adds. Pass a signal:
+     *  abandoning it is what stops the server chewing on a plate you left. */
+    nextAdds: (ids: number[], signal?: AbortSignal) =>
+      fetchJson<{
         harmonyAdds: { name: string; noteId: number | null; fit: number; family: string | null; delta: number }[];
         complementAdds: { name: string; noteId: number | null; fit: number; family: string | null; delta: number }[];
         affinityAdds: { name: string; noteId: number | null; fit: number; family: string | null; delta: number }[];
-      }>('/api/flavor/lab', { method: 'POST', body: { ids } }),
+      }>('/api/flavor/next-adds', { method: 'POST', body: { ids }, signal }),
     recipesForIngredient: (id: number) =>
       fetchJson<{ recipes: { id: string; title: string; image_url: string | null; cuisine: string | null }[] }>(`/api/flavor/recipes-for-ingredient?id=${id}`),
     recipesWeb: (names: string[]) =>

@@ -1,5 +1,5 @@
 import { getDb } from '@/lib/db';
-import { ahnByName, mergedProfile, plateHarmony, plateComplement, plateAffinity, dishScore, nextAddOptions, classifyCuisine } from '@/lib/flavor';
+import { ahnByName, mergedProfile, plateHarmony, plateComplement, plateAffinity, dishScore, platePairStats, classifyCuisine } from '@/lib/flavor';
 
 interface Ing { id: number; name: string }
 
@@ -24,17 +24,18 @@ export async function POST(request: Request) {
     const complement = plateComplement(db, members);
     const affinity = plateAffinity(db, members, new Map());
     const inNetwork = members.filter((m) => ahnByName(db, m.name)).length;
-    const opts = nextAddOptions(db, members);
+    // Only the plate's own pair stats here. Scoring the candidates that could
+    // join it costs ~30x everything else on this route put together, and it
+    // blocks the event loop while it runs, so it lives at /api/flavor/next-adds
+    // where it can be abandoned when you navigate away.
+    const stats = platePairStats(db, members);
     // The score also reads the plate's WEAKEST pair, so one bad pairing can't be
     // averaged away by a few agreeable ones.
-    const score = dishScore({ harmony, complement, affinity, minHarmony: opts.minHarmony, minComplement: opts.minComplement, provenPct: opts.provenPct });
-    // Fusion nudges may only propose ingredients the add-next engine already
-    // vetted for this plate, so we never suggest something that doesn't work.
-    const addable = new Map<string, { name: string; delta: number }>();
-    for (const a of [...opts.harmonyAdds, ...opts.complementAdds, ...opts.affinityAdds]) {
-      if (!addable.has(a.name.toLowerCase())) addable.set(a.name.toLowerCase(), { name: a.name, delta: a.delta });
-    }
-    const cuisine = classifyCuisine(members.map((m) => m.name), addable);
+    const score = dishScore({ harmony, complement, affinity, minHarmony: stats.minHarmony, minComplement: stats.minComplement, provenPct: stats.provenPct });
+    // The cuisine read used to be narrowed to ingredients the add-next engine had
+    // vetted. Without that list here it goes on the plate alone, which is the
+    // honest input anyway: what this plate is, not what it could become.
+    const cuisine = classifyCuisine(members.map((m) => m.name), new Map());
 
     return Response.json({
       members: members.map((m) => ({ id: m.id, name: m.name })),
@@ -44,14 +45,11 @@ export async function POST(request: Request) {
       complement,
       affinity,
       score,
-      minHarmony: opts.minHarmony,
-      minComplement: opts.minComplement,
-      provenPct: opts.provenPct,
+      minHarmony: stats.minHarmony,
+      minComplement: stats.minComplement,
+      provenPct: stats.provenPct,
       cuisine,
       tightestPairs: pairs.slice(0, 3),
-      harmonyAdds: opts.harmonyAdds,
-      complementAdds: opts.complementAdds,
-      affinityAdds: opts.affinityAdds,
     });
   } catch (error) {
     console.error('Lab error:', error);

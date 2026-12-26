@@ -47,6 +47,8 @@ export default function FlavorLabPage() {
   const [wheelRecipes, setWheelRecipes] = useState<{ id: string; title: string; image_url: string | null; cuisine: string | null }[]>([]);
   const [rel, setRel] = useState<Awaited<ReturnType<typeof api.flavor.relationship>> | null>(null);
   const [lab, setLab] = useState<Awaited<ReturnType<typeof api.flavor.lab>> | null>(null);
+  const [nextAdds, setNextAdds] = useState<Awaited<ReturnType<typeof api.flavor.nextAdds>> | null>(null);
+  const [addsLoading, setAddsLoading] = useState(false);
   const [wheelMode, setWheelMode] = useState<'key' | 'all'>('all');
   const [pairMode, setPairMode] = useState<'key' | 'all'>('all');
   const [labMode, setLabMode] = useState<'key' | 'all'>('all');
@@ -84,6 +86,20 @@ export default function FlavorLabPage() {
     if (build.length === 0) { setLab(null); return; }
     api.flavor.lab(build.map((b) => b.id)).then(setLab).catch(() => setLab(null));
   }, [build]);
+
+  // Suggestions are the expensive half of the bench and they are only ever read
+  // on the Invent tab, so they are fetched apart from it and only there. The
+  // abort is the point: leave the tab or change the plate and the server stops
+  // scoring candidates rather than tying up every other request behind it.
+  useEffect(() => {
+    if (view !== 'invent' || build.length === 0) { setNextAdds(null); setAddsLoading(false); return; }
+    const ctl = new AbortController();
+    setAddsLoading(true);
+    api.flavor.nextAdds(build.map((b) => b.id), ctl.signal)
+      .then((d) => { if (!ctl.signal.aborted) { setNextAdds(d); setAddsLoading(false); } })
+      .catch(() => { if (!ctl.signal.aborted) { setNextAdds(null); setAddsLoading(false); } });
+    return () => ctl.abort();
+  }, [build, view]);
 
   // Seed the bench with a random pair so the Lab opens with something on it.
   useEffect(() => {
@@ -140,7 +156,7 @@ export default function FlavorLabPage() {
           </nav>
 
           <div className="min-w-0">
-            {view === 'invent' && <LabTab {...{ ingredients, families, vocabulary, build, setBuild, lab, labMetric, setLabMetric, labMode, setLabMode, webRecipes, webLoading }} />}
+            {view === 'invent' && <LabTab {...{ ingredients, families, vocabulary, build, setBuild, lab, nextAdds, addsLoading, labMetric, setLabMetric, labMode, setLabMode, webRecipes, webLoading }} />}
             {view === 'wheel' && <WheelTab {...{ ingredients, families, vocabulary, ing, setIng, profile, pairings, wheelRecipes, wheelMode, setWheelMode, openPair }} />}
             {view === 'pair' && <PairTab {...{ ingredients, families, vocabulary, ing, setIng, pairB, setPairB, rel, pairMode, setPairMode }} />}
             {view === 'learn' && <LearnTab />}
@@ -234,7 +250,7 @@ function RecipeStrip({ recipes, label }: { recipes: { id: string; title: string;
 }
 
 /* ── Invent a dish (the main view) ───────────────────────────── */
-function LabTab({ ingredients, families, vocabulary, build, setBuild, lab, labMetric, setLabMetric, labMode, setLabMode, webRecipes, webLoading }: any) {
+function LabTab({ ingredients, families, vocabulary, build, setBuild, lab, nextAdds, addsLoading, labMetric, setLabMetric, labMode, setLabMode, webRecipes, webLoading }: any) {
   const add = (i: PickIng) => setBuild((b: PickIng[]) => (b.find((x) => x.id === i.id) ? b : [...b, i]));
   const remove = (id: number) => setBuild((b: PickIng[]) => b.filter((x) => x.id !== id));
   const addById = (id: number, name: string) => add({ id, name, category: '' });
@@ -270,7 +286,7 @@ function LabTab({ ingredients, families, vocabulary, build, setBuild, lab, labMe
       ) : !ready ? (
         <PlateSkeleton />
       ) : (
-        <InventPlate {...{ families, vocabulary, build, lab, labMetric, setLabMetric, labMode, setLabMode, addById, webRecipes, webLoading }} />
+        <InventPlate {...{ families, vocabulary, build, lab, nextAdds, addsLoading, labMetric, setLabMetric, labMode, setLabMode, addById, webRecipes, webLoading }} />
       )}
     </div>
   );
@@ -316,8 +332,10 @@ function SortTabs({ value, set }: { value: string; set: (v: any) => void }) {
 }
 
 /* the plate (2+ ingredients): v3 — wheel + score/suggestions, cuisine, recipe gallery */
-function InventPlate({ families, vocabulary, build, lab, labMetric, setLabMetric, labMode, setLabMode, addById, webRecipes, webLoading }: any) {
-  const adds = labMetric === 'harmony' ? lab.harmonyAdds : labMetric === 'complement' ? lab.complementAdds : lab.affinityAdds;
+function InventPlate({ families, vocabulary, build, lab, nextAdds, addsLoading, labMetric, setLabMetric, labMode, setLabMode, addById, webRecipes, webLoading }: any) {
+  // Null until the separate suggestions request lands, and null again the moment
+  // the plate changes — the list must never outlive the plate it was scored for.
+  const adds = !nextAdds ? [] : labMetric === 'harmony' ? nextAdds.harmonyAdds : labMetric === 'complement' ? nextAdds.complementAdds : nextAdds.affinityAdds;
   return (
     <div>
       <div className="grid gap-8 items-start lg:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_330px_370px]">
@@ -353,7 +371,11 @@ function InventPlate({ families, vocabulary, build, lab, labMetric, setLabMetric
             <span className="text-[11px] uppercase tracking-[0.13em] text-text-secondary">add next <span className="text-text-secondary normal-case tracking-normal">· {labMetric} fit &amp; score change</span></span>
             {adds.length > 0 && <span className="text-[11px] text-text-secondary tabular-nums">{adds.length}</span>}
           </div>
-          {adds.length === 0 ? (
+          {addsLoading ? (
+            // The plate's own numbers are already up; only this column is still
+            // out. Saying which is better than a skeleton over the whole bench.
+            <p className="text-text-secondary text-[13.5px]">Scoring what would go with it…</p>
+          ) : adds.length === 0 ? (
             <p className="text-text-secondary text-[13.5px]">Nothing found that wouldn&rsquo;t drop the dish score by more than 5.</p>
           ) : (
             <div className="max-h-[360px] overflow-y-auto pr-1 -mr-1">

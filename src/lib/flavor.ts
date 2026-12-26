@@ -347,13 +347,30 @@ const COMPLEMENT_SEEDS = ['Lemon', 'Lime', 'Vinegar', 'Orange', 'Grapefruit', 'T
 // Suggest ingredients to add to a plate, ranked by any of the three metrics.
 // Returns only candidates that would IMPROVE the chosen score (mean with the
 // plate above the current plate score + 5) — nothing that leaves it flat or worse.
-export function nextAddOptions(db: DB, members: { id: number; name: string }[]): {
+/**
+ * Everything about the plate itself, with no candidate scoring.
+ *
+ * This is the cheap half of what `nextAddOptions` used to do in one go, pulled
+ * out because the two halves have wildly different costs: these pairwise sums
+ * are a few milliseconds over a handful of members, while scoring every
+ * candidate that might join them is the better part of a second. The dish score
+ * only needs this half, so the Bench can show its numbers immediately and let
+ * the suggestions arrive on their own.
+ *
+ * The sums and counts come back too, not just the derived minima, because
+ * projecting a candidate's effect needs to add to the raw totals rather than
+ * re-walk the plate for every candidate.
+ */
+export interface PlatePairStats {
   harmonyCurrent: number; affinityCurrent: number; complementCurrent: number;
   minHarmony: number; minComplement: number; provenPct: number;
-  harmonyAdds: AddOpt[];
-  affinityAdds: AddOpt[];
-  complementAdds: AddOpt[];
-} {
+  /** Raw pair sums and counts per axis, plus proven-pair tally. */
+  pHs: number; pHn: number; pCs: number; pCn: number; pAs: number; pAn: number; pProven: number;
+  /** Affinity lookups memoised across the plate; reused by the candidate pass. */
+  cache: Map<number, number>;
+}
+
+export function platePairStats(db: DB, members: { id: number; name: string }[]): PlatePairStats {
   const cache = new Map<number, number>();
   const harmonyCurrent = plateHarmony(db, members).harmony;
   const affinityCurrent = plateAffinity(db, members, cache);
@@ -378,6 +395,55 @@ export function nextAddOptions(db: DB, members: { id: number; name: string }[]):
   // note-similarity guess. Fish+chocolate looks plausible on shared notes; nobody
   // actually cooks it. Expressed 0-100 to match the other axes.
   const provenPct = pHn ? Math.round((pProven / pHn) * 100) : 0;
+  return {
+    harmonyCurrent, affinityCurrent, complementCurrent, minHarmony, minComplement, provenPct,
+    pHs, pHn, pCs, pCn, pAs, pAn, pProven, cache,
+  };
+}
+
+/**
+ * Candidates worth adding to the plate, ranked three ways.
+ *
+ * Async and interruptible, which is the whole point. This walks a pool of a few
+ * hundred candidates and does several indexed lookups against each — around
+ * three quarters of a second, and `better-sqlite3` is synchronous, so for that
+ * whole time Node serves nobody. The symptom was that opening the Flavor Lab
+ * wedged the site: the page you clicked next waited behind a suggestion list
+ * you had already walked away from.
+ *
+ * So the loop comes up for air every `YIELD_EVERY` candidates and checks
+ * whether the caller is still there. Navigate away, switch tabs, change the
+ * plate, and the request aborts and this returns what it has rather than
+ * finishing a computation nobody will read.
+ *
+ * One candidate per turn, which looks aggressive and measured best. Timing a
+ * page navigation issued while this runs, against ~0.05s with the server idle:
+ *
+ *     every 25 → 0.64s     every 5 → 0.28s
+ *     every 2  → 0.18s     every 1 → 0.11s
+ *
+ * and this function's own wall time sat at 0.65-0.77s throughout, i.e. inside
+ * the noise. The yields are free; only the latency they hide is real. Raising
+ * it trades someone else's page load for nothing.
+ */
+const YIELD_EVERY = 1;
+
+export async function nextAddOptions(
+  db: DB,
+  members: { id: number; name: string }[],
+  stats: PlatePairStats,
+  signal?: AbortSignal,
+): Promise<{
+  harmonyAdds: AddOpt[];
+  affinityAdds: AddOpt[];
+  complementAdds: AddOpt[];
+  /** True when the caller gave up partway; the lists are then partial. */
+  aborted: boolean;
+}> {
+  const {
+    harmonyCurrent, affinityCurrent, complementCurrent, minHarmony, minComplement, provenPct,
+    pHs, pHn, pCs, pCn, pAs, pAn, pProven, cache,
+  } = stats;
   // Use the same rounded axis values the UI shows, so a suggestion's quoted delta
   // matches exactly what the score does when you actually add it.
   const currentScore = dishScore({ harmony: harmonyCurrent, complement: complementCurrent, affinity: affinityCurrent, minHarmony, minComplement, provenPct });
@@ -408,7 +474,16 @@ export function nextAddOptions(db: DB, members: { id: number; name: string }[]):
   const memberNames = new Set(members.map((m) => m.name.toLowerCase()));
   const scored: { name: string; noteId: number; family: string | null; meanH: number; meanA: number; meanC: number; projScore: number }[] = [];
   const seenNote = new Set<number>();
+  let aborted = false;
+  let since = 0;
   for (const raw of pool) {
+    // Hand the event loop back often enough that a page navigation queued behind
+    // us gets served in tens of milliseconds rather than after the whole pool.
+    if (++since >= YIELD_EVERY) {
+      since = 0;
+      await new Promise<void>((r) => setImmediate(r));
+      if (signal?.aborted) { aborted = true; break; }
+    }
     const note = noteIngByName(db, raw);
     if (!note || memberIds.has(note.id) || memberNames.has(note.name.toLowerCase()) || seenNote.has(note.id)) continue;
     seenNote.add(note.id);
@@ -450,10 +525,10 @@ export function nextAddOptions(db: DB, members: { id: number; name: string }[]):
   };
 
   return {
-    harmonyCurrent, affinityCurrent, complementCurrent, minHarmony, minComplement, provenPct,
     harmonyAdds: rank((r) => r.meanH),
     affinityAdds: rank((r) => r.meanA),
     complementAdds: rank((r) => r.meanC),
+    aborted,
   };
 }
 
