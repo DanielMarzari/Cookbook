@@ -139,6 +139,36 @@ const PRODUCE: Produce[] = [
 
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/**
+ * Every distinct thing this calendar can name, regardless of month or region.
+ *
+ * `seasonalFor` answers "what is good here, now", which is the question the
+ * calendar asks. The photo desk asks the other one — "what might I ever need a
+ * picture of" — and that has to be the whole list, or the shot you take in
+ * August for a thing that is only listed in March has nowhere to go.
+ *
+ * Entries are deduplicated by name, since a crop appears once per region band.
+ * The months and regions are merged across those rows so each name carries its
+ * full season rather than whichever row happened to come first.
+ */
+export interface ProduceEntry { name: string; family: string; months: number[]; regions: RegionId[] }
+
+export const ALL_PRODUCE: ProduceEntry[] = (() => {
+  const by = new Map<string, ProduceEntry>();
+  for (const p of PRODUCE) {
+    const name = p.name.trim();
+    const seen = by.get(name);
+    if (!seen) {
+      by.set(name, { name, family: p.family, months: [...p.months], regions: [...p.regions] });
+      continue;
+    }
+    for (const m of p.months) if (!seen.months.includes(m)) seen.months.push(m);
+    for (const r of p.regions) if (!seen.regions.includes(r)) seen.regions.push(r);
+  }
+  for (const e of by.values()) e.months.sort((a, b) => a - b);
+  return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
+})();
+
 export function seasonalFor(region: RegionId, month: number): SeasonalItem[] {
   const seen = new Set<string>();
   const out: SeasonalItem[] = [];

@@ -90,6 +90,13 @@ export default function SeasonalPage() {
         </p>
       </div>
 
+      <nav className="flex gap-6 border-b border-border pb-2.5 mb-2 text-[13.5px]">
+        <span className="text-text border-b border-text -mb-[11px] pb-2.5">The calendar</span>
+        <Link href="/seasonal/photos" className="text-text-secondary hover:text-text transition-colors">
+          Produce photos
+        </Link>
+      </nav>
+
       {/* region + state control */}
       <div className="flex items-center gap-3 flex-wrap border-t border-border pt-6 mb-6">
         <MapPin size={16} className="text-text-secondary" />
