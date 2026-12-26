@@ -16,7 +16,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -24,7 +23,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Fanned Half-Moons",
-        ownPhoto: true,
         how: "Halve, stone, then slice each half into thin crescents. Keep the slices together and press gently sideways so they fan out like a deck.",
         motif: "fan",
         flair: "Leave the skin on — that red blush is the best colour on the board.",
@@ -32,7 +30,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Grilled Cheeks",
-        ownPhoto: true,
         how: "Cut the cheeks off, grill cut-side down for two minutes until caramelised, and serve warm next to something creamy.",
         motif: "halved",
         effort: 3,
@@ -77,7 +74,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -85,7 +81,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Quartered Blossom",
-        ownPhoto: true,
         how: "Stand the fig up and cut down twice, not quite through the base, then press the quarters open like petals.",
         motif: "halved",
         flair: "The pink interior against a dark board is the whole reason to buy figs.",
@@ -112,7 +107,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Small Clusters, Stems On",
-        ownPhoto: true,
         how: "Snip into little clusters of five or six with scissors. Loose single grapes roll around and look like spare parts.",
         motif: "cluster",
         flair: "Stems on. Always stems on.",
@@ -120,7 +114,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Roasted on the Vine",
-        ownPhoto: true,
         how: "Roast whole clusters at 400°F for 15 minutes until they blister and slump. Serve warm.",
         motif: "cluster",
         effort: 3,
@@ -179,7 +172,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -193,7 +185,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Fanned Whole",
-        ownPhoto: true,
         how: "Slice from tip almost to the hull four or five times, then press to fan while the berry stays in one piece.",
         motif: "fan",
         effort: 2,
@@ -270,7 +261,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -278,7 +268,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Skin-On Fan",
-        ownPhoto: true,
         how: "Quarter, core, then slice thin with the skin on and fan the slices so the red edges stripe the fan.",
         motif: "fan",
         flair: "Lemon water for 30 seconds stops the browning without tasting of lemon.",
@@ -286,7 +275,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Matchsticks",
-        ownPhoto: true,
         how: "Cut into fine batons and pile them like kindling next to a sharp cheddar.",
         motif: "batons",
         effort: 2,
@@ -306,7 +294,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -314,7 +301,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Long Fan",
-        ownPhoto: true,
         how: "Halve, core with a melon baller for a clean crescent, then slice lengthways and fan into a long teardrop.",
         motif: "fan",
         effort: 2,
@@ -334,7 +320,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -342,7 +327,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Crosswise Coins",
-        ownPhoto: true,
         how: "Slice across the fruit, not down — you get a faint star pattern in the middle of every coin.",
         motif: "shingle",
         flair: "That hidden star is the best-kept secret in fruit.",
@@ -408,7 +392,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Balled",
-        ownPhoto: true,
         how: "Melon-baller spheres, piled in a bowl with torn mint and a squeeze of lime.",
         motif: "cluster",
         effort: 2,
@@ -428,7 +411,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Supremed Segments",
-        ownPhoto: true,
         how: "Cut the peel and pith off in strips, then cut each segment free of its membrane. Fan them overlapping.",
         motif: "fan",
         flair: "Squeeze the spent membranes over the board for a free glaze.",
@@ -436,7 +418,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Thin Wheels",
-        ownPhoto: true,
         how: "Slice straight across into thin wheels, peel and all, and lay them shingled.",
         motif: "shingle",
         effort: 1,
@@ -475,7 +456,6 @@ export const PRODUCE: Item[] = [
     cuts: [
       {
         name: "Fruit Flower",
-        ownPhoto: true,
         how: "Slice as thin as you can hold, then stand the slices on edge in a ring, each overlapping the last by half. Curl the final few tightly and set them in the middle as the bud.",
         motif: "flower",
         flair: "Works on anything that slices into a crescent — the thinner the slice, the more it looks like a bloom.",
@@ -483,7 +463,6 @@ export const PRODUCE: Item[] = [
       },
       {
         name: "Two-Tone Wedges",
-        ownPhoto: true,
         how: "Cut thin wedges so every one carries a band of dark skin against the pale flesh, then fan.",
         motif: "fan",
         effort: 1,

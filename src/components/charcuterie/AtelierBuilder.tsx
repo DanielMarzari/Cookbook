@@ -641,18 +641,6 @@ function Atelier({
                       />
                     </label>
 
-                    <select
-                      value={selected.cutIndex}
-                      onChange={(e) => mutate(selected.id, { cutIndex: Number(e.target.value) })}
-                      className="rounded-lg border border-border bg-[#f6f6f4] px-2 py-1 text-[11px] text-text focus:outline-none"
-                    >
-                      {selectedItem.cuts.map((c, i) => (
-                        <option key={c.name} value={i}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-
                     <div className="ml-auto flex items-center gap-1">
                       <button
                         type="button"
@@ -677,11 +665,11 @@ function Atelier({
                       </button>
                     </div>
                   </div>
+                  {/* How this is handled, stated rather than chosen — the
+                      per-item arrangement picker was a question with no real
+                      answer for most ingredients. */}
                   <p className="mt-2 text-[11px] leading-relaxed text-text-secondary">
-                    <span style={{ color: ACCENT }}>
-                      {(selectedItem.cuts[selected.cutIndex] ?? selectedItem.cuts[0])?.name}
-                    </span>{" "}
-                    — {(selectedItem.cuts[selected.cutIndex] ?? selectedItem.cuts[0])?.how}
+                    {selectedItem.cuts[0]?.how}
                   </p>
                 </Card>
               </motion.div>

@@ -12,6 +12,7 @@ import { BoardCanvas } from "./BoardCanvas";
 import { BoardDoctor } from "./BoardDoctor";
 import { BoardSummary } from "./BoardSummary";
 import { ItemPicker } from "./ItemPicker";
+import { StylingPanel } from "./StylingPanel";
 import { PantryBar } from "./PantryBar";
 import { BOARDS, getBoard, getPattern } from "@/lib/charcuterie/boards";
 import {
@@ -505,6 +506,9 @@ function Studio({
         </Card>
         <Card>
           <BoardDoctor critiques={critiques} />
+        </Card>
+        <Card>
+          <StylingPanel cats={[...new Set(placed.map((p) => p.item.cat))]} />
         </Card>
         <Card className="md:col-span-2 xl:col-span-1">
           <BoardSummary

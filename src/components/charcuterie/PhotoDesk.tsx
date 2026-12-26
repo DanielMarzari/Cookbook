@@ -5,11 +5,6 @@ import PhotoTryOut from './PhotoTryOut';
 import type { Motif } from '@/lib/charcuterie/types';
 
 export interface PhotoRow {
-  /** The photo key this row uploads and deletes under: `prosciutto`, or
-   *  `prosciutto--the-ruffle` for one arrangement of it. */
-  key: string;
-  /** The ingredient, for both kinds of row. */
-  itemId: string;
   id: string;
   name: string;
   cat: string;
@@ -17,18 +12,12 @@ export interface PhotoRow {
   score: number;
   title: string;
   detail: string;
-  /** How this gets arranged, so the preview matches the board. */
+  /** How this ingredient gets arranged, so the preview matches the board. */
   motif: Motif;
   /** Already cleared for the board. */
   verified: boolean;
   /** How many curated themes use it — the reason to do this one first. */
   uses: number;
-  /** Ways of arranging this ingredient that can carry their own picture. Empty
-   *  on arrangement rows, and on ingredients with only one arrangement. */
-  arrangements: PhotoRow[];
-  /** Set on an arrangement row: the how-to, and the ingredient it belongs to. */
-  how?: string;
-  parentName?: string;
 }
 
 type Status = { kind: 'idle' } | { kind: 'busy' } | { kind: 'ok'; note: string } | { kind: 'err'; note: string };
@@ -49,7 +38,7 @@ export default function PhotoDesk({ rows }: { rows: PhotoRow[] }) {
   const [rev, setRev] = useState<Record<string, number>>({});
   // Processed but not stored: what you're deciding about.
   const [candidate, setCandidate] = useState<Record<string, { src: string; note: string }>>({});
-  const [filter, setFilter] = useState<'todo' | 'cuts' | 'all'>('todo');
+  const [filter, setFilter] = useState<'todo' | 'all'>('todo');
 
   useEffect(() => {
     fetch('/api/charcuterie/photos')
@@ -58,14 +47,9 @@ export default function PhotoDesk({ rows }: { rows: PhotoRow[] }) {
       .catch(() => {});
   }, []);
 
-  // Ingredients needing a picture is still the default and still means what it
-  // meant: nothing to show at all. An arrangement always has something to show,
-  // because it falls back to its ingredient — so arrangements are a separate
-  // view rather than items in the backlog.
   const shown = useMemo(() => {
-    if (filter === 'cuts') return rows.filter((r) => r.arrangements.length > 0);
-    if (filter === 'all') return rows;
-    return rows.filter((r) => !r.verified && !custom.has(r.key));
+    const list = filter === 'all' ? rows : rows.filter((r) => !r.verified && !custom.has(r.id));
+    return list;
   }, [rows, filter, custom]);
 
   /**
@@ -116,14 +100,12 @@ export default function PhotoDesk({ rows }: { rows: PhotoRow[] }) {
     setStatus((s) => ({ ...s, [id]: { kind: 'idle' } }));
   }
 
-  const todo = rows.filter((r) => !r.verified && !custom.has(r.key)).length;
-  const cutRows = rows.flatMap((r) => r.arrangements);
-  const cutsShot = cutRows.filter((r) => custom.has(r.key)).length;
+  const todo = rows.filter((r) => !r.verified && !custom.has(r.id)).length;
 
   return (
     <div>
       <div className="flex items-baseline gap-4 mb-6">
-        {(['todo', 'cuts', 'all'] as const).map((f) => (
+        {(['todo', 'all'] as const).map((f) => (
           <button
             key={f}
             onClick={() => setFilter(f)}
@@ -132,75 +114,30 @@ export default function PhotoDesk({ rows }: { rows: PhotoRow[] }) {
               filter === f ? 'text-text border-text' : 'text-text-secondary border-transparent hover:text-text'
             }`}
           >
-            {f === 'todo'
-              ? `Needs a picture — ${todo}`
-              : f === 'cuts'
-                ? `Arrangements — ${cutsShot}/${cutRows.length}`
-                : `All ingredients — ${rows.length}`}
+            {f === 'todo' ? `Needs a picture — ${todo}` : `All ingredients — ${rows.length}`}
           </button>
         ))}
       </div>
 
-      {/* In the arrangements view each ingredient keeps its own block, so the
-          three ways of laying out prosciutto read as three versions of one
-          thing rather than as three unrelated ingredients. Elsewhere the
-          familiar flat grid is unchanged. */}
-      {filter === 'cuts' ? (
-        <div className="space-y-10">
-          {shown.map((r) => (
-            <section key={r.key}>
-              <div className="flex items-baseline gap-3 border-b border-text pb-1.5 mb-4">
-                <h2 className="text-[15px] text-text">{r.name}</h2>
-                <span className="text-[11.5px] text-text-secondary">
-                  {r.arrangements.length}{' '}
-                  {r.arrangements.length === 1 ? 'arrangement' : 'arrangements'}
-                </span>
-                {!custom.has(r.key) && !r.verified && (
-                  <span className="text-[11.5px] text-text-secondary">
-                    · no ingredient photo behind them yet
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
-                {r.arrangements.map((a) => (
-                  <Row
-                    key={a.key}
-                    row={a}
-                    hasCustom={custom.has(a.key)}
-                    rev={rev[a.key] ?? 0}
-                    status={status[a.key] ?? { kind: 'idle' }}
-                    candidate={candidate[a.key]}
-                    onSend={send}
-                    onDrop={drop}
-                    onDismiss={dismiss}
-                  />
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
-          {shown.map((r) => (
-            <Row
-              key={r.key}
-              row={r}
-              hasCustom={custom.has(r.key)}
-              rev={rev[r.key] ?? 0}
-              status={status[r.key] ?? { kind: 'idle' }}
-              candidate={candidate[r.key]}
-              onSend={send}
-              onDrop={drop}
-              onDismiss={dismiss}
-            />
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-8 gap-y-6">
+        {shown.map((r) => (
+          <Row
+            key={r.id}
+            row={r}
+            hasCustom={custom.has(r.id)}
+            rev={rev[r.id] ?? 0}
+            status={status[r.id] ?? { kind: 'idle' }}
+            candidate={candidate[r.id]}
+            onSend={send}
+            onDrop={drop}
+            onDismiss={dismiss}
+          />
+        ))}
+      </div>
 
       {shown.length === 0 && (
         <p className="text-[13px] text-text-secondary py-8">
-          Nothing left needing a photo. Switch to “All ingredients” to replace one anyway, or to
-          “Arrangements” to shoot a particular way of laying one out.
+          Nothing left needing a photo. Switch to “All ingredients” to replace one anyway.
         </p>
       )}
     </div>
@@ -229,16 +166,7 @@ function Row({
   const [url, setUrl] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
   const busy = status.kind === 'busy';
-  const src = `/api/charcuterie/photo/${r.key}?v=${rev}`;
-  const isArrangement = Boolean(r.parentName);
-
-  /** Both kinds of row post the same way; `cut` is what makes it specific. */
-  function body(): FormData {
-    const fd = new FormData();
-    fd.set('itemId', r.itemId);
-    if (isArrangement) fd.set('cut', r.name);
-    return fd;
-  }
+  const src = `/api/charcuterie/photo/${r.id}?v=${rev}`;
 
   return (
     <div className="flex gap-3 border-b border-border pb-5">
@@ -253,32 +181,19 @@ function Row({
           }}
         />
         <span className="block text-[10.5px] uppercase tracking-[0.1em] text-text-secondary mt-1">
-          {hasCustom
-            ? 'yours · live'
-            : isArrangement
-              ? // The picture showing is the ingredient's, standing in until this
-                // arrangement gets one of its own.
-                'ingredient photo'
-              : r.verified
-                ? 'live'
-                : r.score > 0
-                  ? 'fetched · unchecked'
-                  : 'none'}
+          {hasCustom ? 'yours · live' : r.verified ? 'live' : r.score > 0 ? 'fetched · unchecked' : 'none'}
         </span>
       </div>
 
       <div className="min-w-0 flex-1">
         <p className="text-[14px] text-text leading-[1.3]">
-          {r.name}{' '}
-          <span className="text-[11.5px] text-text-secondary">{isArrangement ? r.parentName : r.cat}</span>
+          {r.name} <span className="text-[11.5px] text-text-secondary">{r.cat}</span>
           {r.uses > 0 && (
             <span className="text-[11px] text-text-secondary ml-1.5">
               · in {r.uses} theme{r.uses === 1 ? '' : 's'}
             </span>
           )}
         </p>
-        {/* The how-to is the brief: it says what the photograph has to show. */}
-        {r.how && <p className="text-[11.5px] text-text-secondary leading-[1.45] mt-0.5">{r.how}</p>}
         {r.title && !hasCustom && (
           <p className="text-[11.5px] text-text-secondary leading-[1.4] truncate">{r.title}</p>
         )}
@@ -288,9 +203,10 @@ function Row({
           onSubmit={(e) => {
             e.preventDefault();
             if (!url.trim()) return;
-            const fd = body();
+            const fd = new FormData();
+            fd.set('itemId', r.id);
             fd.set('url', url.trim());
-            onSend(r.key, fd);
+            onSend(r.id, fd);
             setUrl('');
           }}
         >
@@ -318,9 +234,10 @@ function Row({
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (!f) return;
-              const fd = body();
+              const fd = new FormData();
+              fd.set('itemId', r.id);
               fd.set('file', f);
-              onSend(r.key, fd);
+              onSend(r.id, fd);
               e.target.value = '';
             }}
           />
@@ -332,7 +249,7 @@ function Row({
             upload a file
           </button>
           {hasCustom && (
-            <button onClick={() => onDrop(r.key)} className="tlink text-[12px] text-text-secondary hover:text-text">
+            <button onClick={() => onDrop(r.id)} className="tlink text-[12px] text-text-secondary hover:text-text">
               remove
             </button>
           )}
@@ -345,12 +262,12 @@ function Row({
 
         {candidate && (
           <PhotoTryOut
-            itemId={r.key}
+            itemId={r.id}
             motif={r.motif}
             src={candidate.src}
             note={candidate.note}
-            onDismiss={() => onDismiss(r.key)}
-            onRemove={() => onDrop(r.key)}
+            onDismiss={() => onDismiss(r.id)}
+            onRemove={() => onDrop(r.id)}
           />
         )}
 

@@ -467,7 +467,6 @@ export const PANTRY: Item[] = [
     cuts: [
       {
         name: "Fanned Whole",
-        ownPhoto: true,
         how: "Slice each one lengthways three times from the tip, stopping short of the stem, and press to fan.",
         motif: "fan",
         flair: "Thirty seconds of work that makes a jar of pickles look intentional.",

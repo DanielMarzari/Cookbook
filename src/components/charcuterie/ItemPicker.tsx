@@ -19,50 +19,24 @@ function MatchBar({ value }: { value: number }) {
   );
 }
 
-function CutList({
-  item,
-  selected,
-  onSelect,
-}: {
-  item: Item;
-  selected: number;
-  onSelect: (i: number) => void;
-}) {
+/**
+ * How to handle this ingredient — a note, not a question.
+ *
+ * This was a list of arrangements you picked between. For a handful of things
+ * that was a real choice; for most it was asking which way you would like your
+ * crackers, and the answer was always "on the board, near the cheese". The
+ * default handling is shown and the board draws it; category-level technique
+ * lives in the styling panel, said once rather than per ingredient.
+ */
+function HandlingNote({ item }: { item: Item }) {
+  const cut = item.cuts[0];
+  if (!cut) return null;
   return (
-    <div className="mt-2 space-y-1.5">
-      {item.cuts.map((cut, i) => {
-        const active = i === selected;
-        return (
-          <button
-            key={cut.name}
-            type="button"
-            onClick={() => onSelect(i)}
-            className={`w-full rounded-lg border p-2.5 text-left transition-colors ${
-              active
-                ? "border-text bg-[#f4f4f4]"
-                : "border-border bg-[#f6f6f4] hover:border-[#d8d8d8]"
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className={`text-xs font-medium ${active ? "text-text" : "text-text"}`}
-              >
-                {cut.name}
-              </span>
-              <span className="shrink-0 font-mono text-[10px] text-[#9a9a9a]">
-                {"●".repeat(cut.effort ?? 1)}
-                <span className="opacity-30">{"●".repeat(3 - (cut.effort ?? 1))}</span>
-              </span>
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">{cut.how}</p>
-            {cut.flair && (
-              <p className="mt-1 text-[11px] leading-relaxed text-[#a0522d]">
-                ✦ {cut.flair}
-              </p>
-            )}
-          </button>
-        );
-      })}
+    <div className="mt-2">
+      <p className="text-[11px] leading-relaxed text-text-secondary">{cut.how}</p>
+      {cut.flair && (
+        <p className="mt-1 text-[11px] leading-relaxed text-[#a0522d]">✦ {cut.flair}</p>
+      )}
     </div>
   );
 }
@@ -230,13 +204,9 @@ export function ItemPicker({
               </div>
               <p className="mt-1 text-[11px] text-text-secondary">{currentItem.note}</p>
               <p className="mt-3 text-[11px] font-semibold uppercase tracking-wider text-[#9a9a9a]">
-                How to cut it
+                How to handle it
               </p>
-              <CutList
-                item={currentItem}
-                selected={current.cutIndex}
-                onSelect={(i) => onPick(currentItem.id, i)}
-              />
+              <HandlingNote item={currentItem} />
             </div>
           </section>
         )}

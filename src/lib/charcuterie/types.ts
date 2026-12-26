@@ -104,25 +104,6 @@ export interface Cut {
   flair?: string;
   /** Rough effort, drives the little difficulty pips. 1 = lazy, 3 = showing off. */
   effort?: 1 | 2 | 3;
-  /**
-   * This arrangement earns a photograph of its own.
-   *
-   * Set it only where the ingredient takes a specific, learned shape that a
-   * picture of the plain ingredient does not show: a rose, a ruffle, a fruit
-   * flower, the M-cut. Not for where a thing merely ends up on the board —
-   * a bowl of almonds and a handful of almonds filling a gap are the same
-   * photograph, and water crackers stacked or stood on edge are still just
-   * water crackers. Those arrange themselves on the night.
-   *
-   * Leave it off when the shot would be two ingredients. A prosciutto-wrapped
-   * breadstick is a fine thing to serve and stays in the catalogue as one, but
-   * as a photograph it is a picture of a breadstick as much as of the ham, and
-   * it belongs to neither ingredient's shelf.
-   *
-   * Opt-in on purpose: a new arrangement is a serving suggestion until someone
-   * decides it is also a distinct thing to look at.
-   */
-  ownPhoto?: true;
 }
 
 export interface Item {
