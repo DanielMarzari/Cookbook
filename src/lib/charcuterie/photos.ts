@@ -1251,10 +1251,16 @@ export function hasPhoto(id: string): boolean {
   return VERIFIED_PHOTOS.has(id) && Boolean(ITEM_PHOTOS[id]);
 }
 
-/** Always route through the API: it prefers a photo you supplied by hand over
- *  the fetched one, and the board shouldn't have to care which it got. */
-export function photoUrl(id: string): string {
-  return `/api/charcuterie/photo/${id}`;
+/**
+ * Always route through the API: it prefers a photo you supplied by hand over
+ * the fetched one, and the board shouldn't have to care which it got.
+ *
+ * Takes a photo key, so it serves an ingredient (`prosciutto`) or one
+ * arrangement of it (`prosciutto--the-ruffle`); the route falls back from the
+ * arrangement to the ingredient, so asking for a specific one is always safe.
+ */
+export function photoUrl(key: string): string {
+  return `/api/charcuterie/photo/${key}`;
 }
 
 /** Below this the match is a guess — the review page lists these for a human. */

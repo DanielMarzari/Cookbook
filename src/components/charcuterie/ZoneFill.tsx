@@ -3,7 +3,7 @@
 import { Fragment, type ReactNode } from "react";
 import { rngFor } from "@/lib/charcuterie/geometry";
 import { photoUrl } from "@/lib/charcuterie/photos";
-import { usePhotoSet } from "./PhotoAvailability";
+import { usePhotoKeyFor } from "./PhotoAvailability";
 import { PhotoFill } from "./PhotoFill";
 import type { Cut, Item, Motif, Zone } from "@/lib/charcuterie/types";
 
@@ -850,8 +850,13 @@ export function ZoneFill({
   // A photograph beats a polygon wherever we have one — including the ones you
   // supplied, which is what the context carries. The drawn motif stays as the
   // fallback so an ingredient without a picture still fills its zone.
-  const usable = usePhotoSet();
-  const photo = usable.has(item.id) ? photoUrl(item.id) : null;
+  //
+  // Asked for by arrangement, not just by ingredient: a picture filed against
+  // the ruffle is used when the ruffle is what you picked, and the ingredient's
+  // general picture covers the arrangements that have none of their own.
+  const keyFor = usePhotoKeyFor();
+  const photoFileKey = keyFor(item.id, cut?.name);
+  const photo = photoFileKey ? photoUrl(photoFileKey) : null;
 
   return (
     <>
