@@ -7,6 +7,7 @@ import { Search, MapPin } from 'lucide-react';
 import { api } from '@/lib/api-client';
 import { FAMILY_COLORS } from '@/lib/flavor';
 import { MONTHS, REGIONS, regionForState, regionName, seasonalFor, type RegionId } from '@/data/seasonal-regional';
+import { photoUrl, produceSlug } from '@/lib/seasonal/keys';
 import ForageSection from '@/components/ForageSection';
 import { FARM_COLORS, type Farm } from '@/components/FarmsMap';
 
@@ -32,6 +33,7 @@ export default function SeasonalPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [ingredientsByName, setIngredientsByName] = useState<Map<string, number>>(new Map());
   const [locating, setLocating] = useState(true);
+  const [photos, setPhotos] = useState<Set<string>>(new Set());
 
   const region: RegionId = regionForState(state);
 
@@ -39,6 +41,17 @@ export default function SeasonalPage() {
   useEffect(() => {
     api.farms.states().then((d) => setStatesList(d.states || [])).catch(() => {});
     api.flavor.notesList().then((d) => setIngredientsByName(new Map((d.ingredients || []).map((i) => [i.name.toLowerCase(), i.id])))).catch(() => {});
+  }, []);
+
+  // Which crops have a picture on the photo desk. One read for the whole
+  // calendar: a card asks this set rather than firing a request that 404s.
+  useEffect(() => {
+    const ctl = new AbortController();
+    fetch('/api/seasonal/photos', { signal: ctl.signal })
+      .then((r) => r.json())
+      .then((d) => setPhotos(new Set<string>(d.custom ?? [])))
+      .catch(() => {});
+    return () => ctl.abort();
   }, []);
 
   // geolocate on first load → nearest state
@@ -125,11 +138,37 @@ export default function SeasonalPage() {
         {items.map((it) => {
           const color = FAMILY_COLORS[it.family] || '#999';
           const hasWheel = ingredientsByName.has(it.name.toLowerCase());
+          const slug = produceSlug(it.name);
+          const hasPhoto = photos.has(slug);
           const inner = (
             <>
-              <div className="h-[68px]" style={{ background: `linear-gradient(150deg, ${color}, ${color}bb)` }} />
+              {/* The family colour sits under the photo, so it is what shows
+                  while the image loads and what stands in when there is none. */}
+              <div
+                className="aspect-[4/3] overflow-hidden"
+                style={{ background: `linear-gradient(150deg, ${color}, ${color}bb)` }}
+              >
+                {hasPhoto && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={photoUrl(slug)}
+                    alt={it.name}
+                    loading="lazy"
+                    decoding="async"
+                    // If the file went away since the list was read, fall back
+                    // to the colour underneath rather than a broken frame.
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                    className="w-full h-full object-cover"
+                  />
+                )}
+              </div>
               <div className="p-3">
-                <div className="text-[14.5px] leading-tight">{it.name}</div>
+                <div className="text-[14.5px] leading-tight flex items-center gap-1.5">
+                  {/* With a photo covering the colour, the family needs saying
+                      somewhere — a dot is the quietest place to say it. */}
+                  {hasPhoto && <span className="w-1.5 h-1.5 rounded-full flex-none" style={{ background: color }} />}
+                  {it.name}
+                </div>
                 <div className="text-[11.5px] text-text-secondary mt-0.5">{hasWheel ? 'peak · open wheel →' : 'peak'}</div>
               </div>
             </>

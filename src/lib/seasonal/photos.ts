@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { makePhotoStore } from '@/lib/photo-store';
 import { ALL_PRODUCE } from '@/data/seasonal-regional';
+import { produceSlug } from '@/lib/seasonal/keys';
 
 /**
  * Pictures for the produce calendar.
@@ -20,20 +21,6 @@ export const SEASONAL_PHOTOS_DIR =
 
 export const seasonalPhotos = makePhotoStore(SEASONAL_PHOTOS_DIR);
 
-/**
- * Produce is keyed by its slugged name, because that is the only stable handle
- * it has — these entries have no ids, and giving them some now would mean a
- * second list to keep in step with the first.
- *
- * The cost is that renaming a crop orphans its picture. That is the same deal
- * the charcuterie arrangements take, and it is the visible failure rather than
- * the silent one: an orphan shows as a missing photo you can re-upload, where a
- * positional key would have kept resolving to the wrong thing.
- */
-export function produceSlug(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
-
 const BY_SLUG = new Map(ALL_PRODUCE.map((p) => [produceSlug(p.name), p]));
 
 export function produceForSlug(slug: string) {
@@ -46,6 +33,5 @@ export function isProduceSlug(slug: string): boolean {
   return /^[a-z0-9-]+$/.test(slug) && BY_SLUG.has(slug);
 }
 
-export function photoUrl(slug: string): string {
-  return `/api/seasonal/photo/${slug}`;
-}
+// Re-exported so server callers can keep reaching for them here.
+export { produceSlug, photoUrl } from '@/lib/seasonal/keys';
