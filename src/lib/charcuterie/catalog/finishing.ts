@@ -563,6 +563,37 @@ export const FINISHING: Item[] = [
     ],
   },
   {
+    id: "lemon",
+    name: "Lemon",
+    cat: "garnish",
+    palette: ["#e6c23f", "#cfa822", "#f7eaa8"],
+    motif: "wedge",
+    tags: ["acidic", "citrus", "floral", "bitter", "light"],
+    note: "The thing most boards are missing. Everything briny, fried or whipped wants it.",
+    loves: ["olive-oil", "whipped-feta", "castelvetrano", "kalamata", "artichoke", "halloumi", "smoked-salmon"],
+    cuts: [
+      {
+        name: "Charred Cheeks",
+        how: "Cut the cheeks off either side of the core and sear them cut-side down in a dry pan until black in patches. Sweeter, and they stop spitting pips.",
+        motif: "wedge",
+        flair: "The scorched face is the whole point — set them char-side up.",
+        effort: 2,
+      },
+      {
+        name: "Thin Wheels",
+        how: "Slice into translucent wheels, pips flicked out, and tuck them between the briny bowls.",
+        motif: "round",
+        effort: 1,
+      },
+      {
+        name: "Zest Over the Top",
+        how: "Microplane the peel over soft cheeses and anything fried, right before it goes out. Zest dulls within the hour.",
+        motif: "scatter",
+        effort: 1,
+      },
+    ],
+  },
+  {
     id: "pink-peppercorn",
     name: "Pink peppercorns",
     cat: "garnish",

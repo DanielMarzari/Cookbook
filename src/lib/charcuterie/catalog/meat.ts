@@ -219,6 +219,37 @@ export const MEATS: Item[] = [
     ],
   },
   {
+    id: "bologna",
+    name: "Bologna",
+    cat: "meat",
+    palette: ["#edb0a8", "#d98c84", "#b55a3c"],
+    motif: "cube",
+    tags: ["mild", "salty", "silky", "rich", "smoky"],
+    note: "Mortadella's plain cousin, and no worse for it — soft, mild, faintly smoky. Fry it and it earns its place.",
+    loves: ["cheddar", "mustard", "pickled-onion", "cornichon", "giardiniera", "pretzel-crisp", "water-cracker"],
+    cuts: [
+      {
+        name: "Fried Cups",
+        how: "Cut thick, notch the rind in four places, and fry hard — each slice domes into a cup with crisp edges. Fill the hollow with mustard.",
+        motif: "round",
+        flair: "The notches are what make it cup instead of buckle. Four cuts, a half-inch in.",
+        effort: 2,
+      },
+      {
+        name: "Thick Cubes",
+        how: "Half-inch slab cut into cubes, each on a pick, a square of sharp cheddar pressed on behind it.",
+        motif: "cube",
+        effort: 1,
+      },
+      {
+        name: "Cold Rolls",
+        how: "Thin slices rolled loose and stood on end, the way a deli tray does it. Unfussy on purpose.",
+        motif: "rose",
+        effort: 1,
+      },
+    ],
+  },
+  {
     id: "speck",
     name: "Speck",
     cat: "meat",

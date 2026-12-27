@@ -1,5 +1,6 @@
 import CharcuterieNav from "@/components/charcuterie/CharcuterieNav";
 import { PhotoAvailabilityProvider } from "@/components/charcuterie/PhotoAvailability";
+import { ITEMS } from "@/lib/charcuterie/items";
 
 export const metadata = {
   title: "Charcuterie · Cookbook",
@@ -19,8 +20,8 @@ export default function CharcuterieLayout({
           Build a board
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-text-secondary">
-          Two hundred and two ingredients, and the reasons they go together.
-          Tell it what you already have and it&rsquo;ll rank what belongs next
+          {`${ITEMS.length} ingredients, and the reasons they go together.`} Tell
+          it what you already have and it&rsquo;ll rank what belongs next
           to it — then show you how to cut it so the board looks like you meant
           it.
         </p>
