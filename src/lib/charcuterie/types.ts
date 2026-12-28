@@ -120,6 +120,10 @@ export interface Item {
   /** One line of flavour, in a shop-talk voice. */
   note: string;
   cuts: Cut[];
+  /** Extra words the search should answer to: the parent fruit for a named
+   *  variety ("apple" must find Granny Smith), or what the shop labels it.
+   *  Accents are handled for you — don't add unaccented spellings here. */
+  aka?: string[];
   /** Canonical partners — hand-authored, scored well above tag matches. */
   loves?: string[];
   /** Shopping math, per guest. */

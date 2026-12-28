@@ -78,3 +78,17 @@ export function isInSeason(item: Item, month: number): boolean {
 export function seasonalPicks(month: number): Item[] {
   return ITEMS.filter((i) => isInSeason(i, month));
 }
+
+/** Strip accents so "epoisses" finds Époisses and "pate" finds Pâté — nobody
+ *  types a circumflex into a search box. */
+const fold = (s: string): string =>
+  s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Name match for the pickers. Also checks `aka`, which is how a search for
+ *  "apple" reaches Granny Smith and "mozzarella" reaches the bocconcini. */
+export function matchesName(item: Item, query: string): boolean {
+  const q = fold(query);
+  if (!q) return true;
+  if (fold(item.name).includes(q)) return true;
+  return item.aka?.some((a) => fold(a).includes(q)) ?? false;
+}

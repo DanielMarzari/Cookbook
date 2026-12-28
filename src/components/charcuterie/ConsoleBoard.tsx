@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CAT_LABEL, ITEMS, getItem, isInSeason, itemsByCat } from "@/lib/charcuterie/items";
+import { CAT_LABEL, getItem, isInSeason, ITEMS, itemsByCat, matchesName } from "@/lib/charcuterie/items";
 import { itemsFromIds, pairScore, suggest } from "@/lib/charcuterie/pairings";
 import { THEMES, applyTheme } from "@/lib/charcuterie/themes";
 import { BOARDS } from "@/lib/charcuterie/boards";
@@ -106,7 +106,7 @@ export function ConsoleBoard({ month }: { month: number }) {
   const itemResults = q
     ? ITEMS.filter(
         (i) =>
-          i.name.toLowerCase().includes(q) ||
+          matchesName(i, q) ||
           i.tags.some((t) => t.includes(q)) ||
           CAT_LABEL[i.cat].toLowerCase().includes(q),
       ).slice(0, 40)

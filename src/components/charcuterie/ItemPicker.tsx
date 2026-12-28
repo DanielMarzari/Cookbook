@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CAT_LABEL, getItem, isInSeason, itemsForRole } from "@/lib/charcuterie/items";
+import { CAT_LABEL, getItem, isInSeason, itemsForRole, matchesName } from "@/lib/charcuterie/items";
 import { itemsFromIds, suggest } from "@/lib/charcuterie/pairings";
 import type { BoardFills, Cat, Item, Suggestion, Zone } from "@/lib/charcuterie/types";
 
@@ -147,7 +147,7 @@ export function ItemPicker({
     if (q) {
       pool = pool.filter(
         (i) =>
-          i.name.toLowerCase().includes(q) ||
+          matchesName(i, q) ||
           i.note.toLowerCase().includes(q) ||
           i.tags.some((t) => t.includes(q)),
       );

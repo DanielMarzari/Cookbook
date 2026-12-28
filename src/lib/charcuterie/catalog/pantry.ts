@@ -118,6 +118,7 @@ export const PANTRY: Item[] = [
     motif: "batons",
     tags: ["crunchy", "mild", "snappy", "light", "buttery"],
     note: "Long, thin, snappable. The vertical element your board is missing.",
+    aka: ["breadsticks"],
     loves: ["prosciutto", "mortadella", "coppa", "boursin"],
     perGuest: { amount: 3, unit: "sticks" },
     cuts: [
@@ -309,6 +310,25 @@ export const PANTRY: Item[] = [
     ],
   },
   {
+    id: "dijon",
+    name: "Dijon mustard",
+    cat: "spread",
+    palette: ["#e3cf7a", "#c8b254", "#f5eecd"],
+    motif: "bowl",
+    tags: ["spicy", "acidic", "spreadable", "bold", "umami"],
+    note: "Smooth and genuinely hot up the nose, where the grainy one is mostly texture. Two different condiments, and a good board has both.",
+    aka: ["mustard"],
+    loves: ["pate", "saucisson-sec", "cornichon", "bologna", "prosciutto-cotto", "gravlax"],
+    cuts: [
+      {
+        name: "Small Bowl",
+        how: "A ramekin with a tiny spoon. It is strong enough that people need to meter it themselves.",
+        motif: "bowl",
+        effort: 1,
+      },
+    ],
+  },
+  {
     id: "onion-jam",
     name: "Caramelised onion jam",
     cat: "spread",
@@ -407,6 +427,7 @@ export const PANTRY: Item[] = [
     motif: "cube",
     tags: ["sweet", "floral", "firm", "fruity", "chewy"],
     note: "Quince paste — sliceable, translucent, ruby-dark. Manchego's soulmate.",
+    aka: ["quince paste"],
     loves: ["manchego", "jamon-iberico", "marcona-almond", "chorizo"],
     cuts: [
       {
@@ -452,6 +473,43 @@ export const PANTRY: Item[] = [
         how: "Warm briefly in olive oil with lemon peel, oregano and a smashed garlic clove.",
         motif: "bowl",
         effort: 2,
+      },
+    ],
+  },
+  {
+    id: "olive-cerignola",
+    name: "Cerignola olives",
+    cat: "briny",
+    palette: ["#9cb04a", "#7f9231", "#e3e8bd"],
+    motif: "cluster",
+    tags: ["briny", "mild", "firm", "buttery", "light"],
+    note: "The enormous ones. Mild, crisp and nearly crunchy — as much a vegetable as an olive, and the easiest sell on the board.",
+    loves: ["mozzarella-buffalo", "provolone", "salchichon", "focaccia", "olive-oil", "scamorza"],
+    cuts: [
+      {
+        name: "Piled Whole",
+        how: "Whole and unpitted in a shallow bowl. At this size a pitted one collapses and looks sad.",
+        motif: "cluster",
+        effort: 1,
+      },
+    ],
+  },
+  {
+    id: "olive-nicoise",
+    name: "Niçoise olives",
+    cat: "briny",
+    palette: ["#4a3326", "#32221a", "#8a6b4a"],
+    motif: "scatter",
+    tags: ["briny", "winey", "bitter", "chewy", "bold"],
+    note: "Tiny, wrinkled and pit-in, brined until they taste of red wine. More flavour per olive than anything else in the jar aisle.",
+    loves: ["chevre", "tapenade", "baguette", "rosemary", "sun-dried-tomato", "navel-orange"],
+    cuts: [
+      {
+        name: "Scattered Loose",
+        how: "Scatter them into the seams rather than bowling them — they are small enough to work as punctuation.",
+        motif: "scatter",
+        flair: "Warm them in olive oil with orange peel and a bay leaf, and they turn into something else entirely.",
+        effort: 1,
       },
     ],
   },

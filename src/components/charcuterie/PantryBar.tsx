@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CAT_LABEL, ITEMS, isInSeason, seasonalPicks } from "@/lib/charcuterie/items";
+import { CAT_LABEL, isInSeason, ITEMS, matchesName, seasonalPicks } from "@/lib/charcuterie/items";
 import { itemsFromIds, partnersFor } from "@/lib/charcuterie/pairings";
 import { MONTHS } from "@/lib/charcuterie/advice";
 import type { Cat, Item } from "@/lib/charcuterie/types";
@@ -110,7 +110,7 @@ export function PantryBar({
     const q = query.trim().toLowerCase();
     if (!q) return [];
     return ITEMS.filter(
-      (i) => !pantryIds.includes(i.id) && i.name.toLowerCase().includes(q),
+      (i) => !pantryIds.includes(i.id) && matchesName(i, q),
     ).slice(0, 8);
   }, [query, pantryIds]);
 

@@ -11,7 +11,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { ZoneFill } from "./ZoneFill";
 import { BOARDS, getBoard } from "@/lib/charcuterie/boards";
 import { blob } from "@/lib/charcuterie/geometry";
-import { CAT_LABEL, ITEMS, getItem, isInSeason, itemsByCat } from "@/lib/charcuterie/items";
+import { CAT_LABEL, getItem, isInSeason, ITEMS, itemsByCat, matchesName } from "@/lib/charcuterie/items";
 import { itemsFromIds, suggest } from "@/lib/charcuterie/pairings";
 import { balance, boardName, paletteOf } from "@/lib/charcuterie/advice";
 import { Card } from "@/components/charcuterie/ui";
@@ -171,7 +171,7 @@ function Atelier({
     const q = query.trim().toLowerCase();
     if (q) {
       return ITEMS.filter(
-        (i) => i.name.toLowerCase().includes(q) || i.tags.some((t) => t.includes(q)),
+        (i) => matchesName(i, q) || i.tags.some((t) => t.includes(q)),
       ).slice(0, 40);
     }
     return itemsByCat(cat);

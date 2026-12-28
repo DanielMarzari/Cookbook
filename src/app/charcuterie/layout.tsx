@@ -20,8 +20,8 @@ export default function CharcuterieLayout({
           Build a board
         </h1>
         <p className="max-w-2xl text-[15px] leading-relaxed text-text-secondary">
-          {`${ITEMS.length} ingredients, and the reasons they go together.`} Tell
-          it what you already have and it&rsquo;ll rank what belongs next
+          {`${ITEMS.length} ingredients, and the reasons they go together.`}{" "}
+          Tell it what you already have and it&rsquo;ll rank what belongs next
           to it — then show you how to cut it so the board looks like you meant
           it.
         </p>
