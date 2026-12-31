@@ -13,6 +13,7 @@ import { avoidLabels, mergeKnown, peopleByName, nameKey } from '@/lib/events/peo
 import type { MenuFlag, Person } from '@/lib/events/people';
 import { DISH_SHAPES, type DishShapeId } from '@/lib/events/shapes';
 import DishShape from './DishShape';
+import GuestList from './GuestList';
 import { formatDateLong } from '@/lib/events/format';
 
 type DraftDish = {
@@ -552,18 +553,12 @@ export default function EventEditor({
             <p className="text-[12.5px] text-text-secondary mt-2 mb-3">
               {guests.length === 0 ? 'Nobody has answered yet.' : `${headcount} coming of ${guests.length} replied.`}
             </p>
-            {guests.length > 0 && (
-              <div className="flex flex-col">
-                {guests.map((g) => (
-                  <div key={g.id} className="flex items-baseline gap-3 py-2 border-b border-border text-[12.5px]">
-                    <span className="flex-1">{g.name}{g.plus_ones ? ` +${g.plus_ones}` : ''}</span>
-                    <span className={g.rsvp === 'yes' ? 'text-[#4a6b52]' : 'text-text-secondary'}>
-                      {g.rsvp === 'yes' ? 'coming' : g.rsvp === 'no' ? "can't" : 'started'}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <GuestList
+              eventId={event.id}
+              guests={guests}
+              known={known}
+              allowPlusOnes={!!event.allow_plus_ones}
+            />
             {guests.some((g) => g.avoids.length || g.note || knownBy.has(nameKey(g.name))) && (
               <div className="mt-4 flex flex-col gap-3">
                 {guests

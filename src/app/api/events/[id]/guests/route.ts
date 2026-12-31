@@ -11,9 +11,26 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { id } = await params;
   if (!getEvent(id, user.id)) return notFound();
   const body = await request.json().catch(() => ({}));
-  const guest = upsertGuest(id, body ?? {});
-  if (!guest) return NextResponse.json({ error: 'A name is required' }, { status: 400 });
-  return NextResponse.json({ guest, guests: guestsFor(id) });
+  // The host's editor names the row it is changing. Without an id this stays
+  // the name-matched upsert the invitation uses, so adding somebody who has
+  // already replied corrects their row rather than seating them twice.
+  const guestId = typeof body?.id === 'string' && body.id ? body.id : undefined;
+  const result = upsertGuest(id, body ?? {}, guestId);
+
+  if (!result.ok) {
+    if (result.reason === 'missing') return notFound();
+    const named = String(body?.name ?? '').trim();
+    return NextResponse.json(
+      {
+        error:
+          result.reason === 'duplicate'
+            ? `${named} is already at this table.`
+            : 'A name is required.',
+      },
+      { status: 400 },
+    );
+  }
+  return NextResponse.json({ guest: result.guest, guests: guestsFor(id) });
 }
 
 export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -26,6 +43,6 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
   if (!getEvent(id, user.id)) return notFound();
   const guestId = new URL(request.url).searchParams.get('guest');
   if (!guestId) return NextResponse.json({ error: 'Which guest?' }, { status: 400 });
-  deleteGuest(id, guestId);
+  if (!deleteGuest(id, guestId)) return notFound();
   return NextResponse.json({ guests: guestsFor(id) });
 }

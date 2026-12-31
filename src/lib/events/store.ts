@@ -318,16 +318,52 @@ export interface GuestInput {
  * changes their mind on Friday — updates their row instead of appearing twice
  * and being counted twice in the coverage check.
  */
-export function upsertGuest(eventId: string, input: GuestInput): EventGuest | undefined {
+/** Why a guest write was refused. */
+export type GuestWriteResult =
+  | { ok: true; guest: EventGuest }
+  | { ok: false; reason: 'name' | 'duplicate' | 'missing' };
+
+/**
+ * Record a reply, or edit one.
+ *
+ * Two callers with two different keys. A guest answering the invitation has no
+ * id to give, so they are matched on name within the event — which is what
+ * makes opening the link twice, or changing their mind on Friday, update their
+ * row instead of appearing twice and being counted twice in the coverage
+ * check. The host editing the list passes `guestId`, which is the only way to
+ * correct a misspelled name: matching on the name is no use when the name is
+ * the thing being changed.
+ */
+export function upsertGuest(
+  eventId: string,
+  input: GuestInput,
+  guestId?: string,
+): GuestWriteResult {
   const db = getDb();
-  const name = String(input.name ?? '').trim().slice(0, 80);
-  if (!name) return undefined;
+  const name = String(input.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (!name) return { ok: false, reason: 'name' };
+
+  const existing = (
+    guestId
+      ? db.prepare('SELECT * FROM event_guests WHERE id = ? AND event_id = ?').get(guestId, eventId)
+      : db
+          .prepare('SELECT * FROM event_guests WHERE event_id = ? AND LOWER(name) = LOWER(?)')
+          .get(eventId, name)
+  ) as GuestRow | undefined;
+
+  // An id that names nobody at this dinner is not something to quietly create.
+  if (guestId && !existing) return { ok: false, reason: 'missing' };
+
+  // Renaming somebody to a name already at this table would make two rows the
+  // coverage check reads as two people, and the guest book match ambiguous.
+  if (existing) {
+    const clash = db
+      .prepare('SELECT id FROM event_guests WHERE event_id = ? AND LOWER(name) = LOWER(?) AND id <> ?')
+      .get(eventId, name, existing.id);
+    if (clash) return { ok: false, reason: 'duplicate' };
+  }
 
   const now = new Date().toISOString();
-  const existing = db
-    .prepare('SELECT * FROM event_guests WHERE event_id = ? AND LOWER(name) = LOWER(?)')
-    .get(eventId, name) as GuestRow | undefined;
-
   const rsvp = input.rsvp === 'yes' || input.rsvp === 'no' ? input.rsvp : null;
   const plus = Math.max(0, Math.min(10, Math.trunc(Number(input.plus_ones ?? 0)) || 0));
   const avoids = (input.avoids ?? []).filter((a) => typeof a === 'string').slice(0, 20);
@@ -338,7 +374,10 @@ export function upsertGuest(eventId: string, input: GuestInput): EventGuest | un
       `UPDATE event_guests SET name = @name, rsvp = @rsvp, plus_ones = @plus_ones,
          avoids = @avoids, note = @note, updated_at = @now WHERE id = @id`,
     ).run({ id: existing.id, name, rsvp, plus_ones: plus, avoids: JSON.stringify(avoids), note, now });
-    return hydrateGuest(db.prepare('SELECT * FROM event_guests WHERE id = ?').get(existing.id) as GuestRow);
+    return {
+      ok: true,
+      guest: hydrateGuest(db.prepare('SELECT * FROM event_guests WHERE id = ?').get(existing.id) as GuestRow),
+    };
   }
 
   const id = randomUUID();
@@ -346,11 +385,18 @@ export function upsertGuest(eventId: string, input: GuestInput): EventGuest | un
     `INSERT INTO event_guests (id, event_id, name, rsvp, plus_ones, avoids, note, created_at, updated_at)
      VALUES (@id, @event_id, @name, @rsvp, @plus_ones, @avoids, @note, @now, @now)`,
   ).run({ id, event_id: eventId, name, rsvp, plus_ones: plus, avoids: JSON.stringify(avoids), note, now });
-  return hydrateGuest(db.prepare('SELECT * FROM event_guests WHERE id = ?').get(id) as GuestRow);
+  return {
+    ok: true,
+    guest: hydrateGuest(db.prepare('SELECT * FROM event_guests WHERE id = ?').get(id) as GuestRow),
+  };
 }
 
-export function deleteGuest(eventId: string, guestId: string): void {
-  getDb().prepare('DELETE FROM event_guests WHERE id = ? AND event_id = ?').run(guestId, eventId);
+/** True if a guest at this dinner was deleted; false if there was none. */
+export function deleteGuest(eventId: string, guestId: string): boolean {
+  const res = getDb()
+    .prepare('DELETE FROM event_guests WHERE id = ? AND event_id = ?')
+    .run(guestId, eventId);
+  return res.changes > 0;
 }
 
 /* ───────────────────────────────────────────────────────────────

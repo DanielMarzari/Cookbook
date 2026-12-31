@@ -64,7 +64,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const body = await request.json().catch(() => ({}));
-  const guest = upsertGuest(event.id, {
+  // No id from here, ever: a guest is matched on the name they type, which is
+  // what lets them reopen the link and correct themselves. Accepting an id off
+  // this unauthenticated route would let anyone holding the link edit any row
+  // at the table by guessing one.
+  const result = upsertGuest(event.id, {
     name: String(body?.name ?? ''),
     rsvp: body?.rsvp === 'yes' || body?.rsvp === 'no' ? body.rsvp : null,
     plus_ones: Number(body?.plus_ones ?? 0),
@@ -72,9 +76,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     note: body?.note ?? null,
   });
 
-  if (!guest) return NextResponse.json({ error: 'A name is required' }, { status: 400 });
+  if (!result.ok) return NextResponse.json({ error: 'A name is required' }, { status: 400 });
 
   // Echo back only their own row. They can see what they said; they cannot see
   // what anyone else did.
-  return NextResponse.json({ guest });
+  return NextResponse.json({ guest: result.guest });
 }
