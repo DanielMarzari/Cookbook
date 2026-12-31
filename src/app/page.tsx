@@ -148,6 +148,10 @@ export default function RecipesPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-12 md:gap-y-14 pb-24">
           {gridRecipes.map((recipe) => (
             <RecipeCard
+              // Filtered, the grid lists what matched rather than folding
+              // branches into their base — so a tile must not then present
+              // itself as the family. See gridRecipes above.
+              showFamily={!hasActiveFilters}
               key={recipe.id}
               recipe={recipe}
               onToggleFavorite={handleToggleFavorite}

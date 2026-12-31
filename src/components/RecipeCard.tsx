@@ -39,12 +39,27 @@ interface RecipeCardProps {
   recipe: Recipe;
   onToggleFavorite?: (id: string, isFavorite: boolean) => void;
   onStatusChange?: (id: string, status: RecipeStatus) => void;
+  /**
+   * Whether this tile may stand for the whole family.
+   *
+   * True in the unfiltered grid, where a base is deliberately the one tile for
+   * every version of the dish — the collage and the "base + 3 variations" badge
+   * are what make that folding legible.
+   *
+   * False whenever the grid is answering a filter, because then only the rows
+   * that matched are listed and the tile must be the recipe that matched.
+   * Signature is per recipe: marking one version of a dish does not make the
+   * dish a signature, and a tile showing four plates under Signature says it
+   * does.
+   */
+  showFamily?: boolean;
 }
 
 export default function RecipeCard({
   recipe,
   onToggleFavorite,
   onStatusChange,
+  showFamily = true,
 }: RecipeCardProps) {
   const [isFavorite, setIsFavorite] = useState(recipe.is_favorite);
   const [status, setStatus] = useState<RecipeStatus>(recipe.status || 'new');
@@ -89,8 +104,11 @@ export default function RecipeCard({
     cuisineLabel(recipe.cuisine_type, 'other').toLowerCase(),
     ...(isSignature ? ['signature'] : []),
   ];
-  const variations: VariationThumb[] =
+  const family: VariationThumb[] =
     ((recipe as unknown as { variations?: VariationThumb[] }).variations) || [];
+  // Everything below reads `variations`, so dropping them here is the whole
+  // switch: no collage, no badge, no branch ticks — one recipe, as itself.
+  const variations = showFamily ? family : [];
   // How many DIFFERENT pictures the family has, which is what decides whether
   // the tile divides at all. A family sharing one photo gets one undivided
   // photo, and a family with none falls through to the typeset plate rather
