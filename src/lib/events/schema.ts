@@ -91,3 +91,44 @@ CREATE TABLE IF NOT EXISTS event_guests (
 );
 CREATE INDEX IF NOT EXISTS idx_event_guests_event ON event_guests(event_id);
 `;
+
+/**
+ * The people you cook for, kept apart from the people who answered one
+ * invitation.
+ *
+ * `event_guests` is a reply: it belongs to one dinner, it is created by whoever
+ * opened the link, and it is gone when the dinner is deleted. This table is the
+ * opposite — it outlives every dinner, it is written by the host, and it is the
+ * answer to "what can Sarah not have" asked in February about a dinner in June.
+ *
+ * Matched to a reply by name, not by id, because a guest filling in the
+ * invitation has no account and no way to identify themselves as a row in here.
+ * The name they type is all there is, so the name is the join.
+ */
+export const PEOPLE_SCHEMA_SQL = `
+CREATE TABLE IF NOT EXISTS people (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT,
+  name        TEXT NOT NULL,
+  -- JSON array of diet chip ids — the same vocabulary a guest taps on the
+  -- invitation, so a standing restriction and a declared one are the same kind
+  -- of fact and the coverage check reads both without a special case.
+  avoids      TEXT,
+  -- Free text, and the reason this table exists: "mushrooms" is not one of the
+  -- twelve tags and never will be. Hard — checked against the menu.
+  allergies   TEXT,
+  -- Free text, soft. They will eat it; they would rather not.
+  dislikes    TEXT,
+  -- Free text: what to put in front of them. The only field here that is about
+  -- cooking well rather than avoiding harm.
+  likes       TEXT,
+  note        TEXT,
+  created_at  TEXT,
+  updated_at  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_people_owner ON people(owner_id);
+-- One Sarah per account. Names are the join to a reply, so two rows with the
+-- same name would make "what does Sarah avoid" ambiguous at exactly the moment
+-- it matters.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_people_owner_name ON people(owner_id, name COLLATE NOCASE);
+`;

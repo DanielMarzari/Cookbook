@@ -1,7 +1,8 @@
 import { randomUUID } from 'crypto';
 import { getDb } from '@/lib/db';
 import type { DinnerEvent, EventDish, EventGuest, DietTag } from './types';
-import { DIET_TAGS } from './types';
+import type { Person, PersonInput, PersonRow, PersonSuggestion } from './people';
+import { DIET_CHIPS, DIET_TAGS } from './types';
 import { isDishShape } from './shapes';
 import { tagsForIngredients } from './diet';
 import { DEFAULT_STYLE, DEFAULT_STOCK, DEFAULT_FRAME, MENU_STYLES, MENU_STOCKS, MENU_FRAMES } from './styles';
@@ -350,4 +351,198 @@ export function upsertGuest(eventId: string, input: GuestInput): EventGuest | un
 
 export function deleteGuest(eventId: string, guestId: string): void {
   getDb().prepare('DELETE FROM event_guests WHERE id = ? AND event_id = ?').run(guestId, eventId);
+}
+
+/* ───────────────────────────────────────────────────────────────
+ * The guest book.
+ *
+ * Standing records of the people you cook for, as opposed to the replies above,
+ * which belong to one dinner. The pure half — how a name matches a reply, and
+ * how a written word is matched against a menu — is in ./people, so that the
+ * editor can import it without dragging SQLite into the browser bundle.
+ * ─────────────────────────────────────────────────────────────── */
+
+/** The four JSON columns, parsed. */
+function hydratePerson(r: PersonRow): Person {
+  return {
+    ...r,
+    avoids: parseList(r.avoids),
+    allergies: parseList(r.allergies),
+    dislikes: parseList(r.dislikes),
+    likes: parseList(r.likes),
+  };
+}
+
+/* ── the guest book: reads ─────────────────────────────────────────────────── */
+
+export function listPeople(ownerId: string): Person[] {
+  const rows = getDb()
+    .prepare('SELECT * FROM people WHERE owner_id = ? ORDER BY name COLLATE NOCASE')
+    .all(ownerId) as PersonRow[];
+  return rows.map(hydratePerson);
+}
+
+export function getPerson(id: string, ownerId: string): Person | undefined {
+  const row = getDb()
+    .prepare('SELECT * FROM people WHERE id = ? AND owner_id = ?')
+    .get(id, ownerId) as PersonRow | undefined;
+  return row ? hydratePerson(row) : undefined;
+}
+
+/**
+ * How many of your dinners each person has said yes to.
+ *
+ * Counted by name against `event_guests`, which is the only link there is — a
+ * guest answering an invitation has no account to match on. Restricted to your
+ * own dinners so another account's Sarah is never counted as yours.
+ */
+export function dinnerCounts(ownerId: string): Map<string, number> {
+  const rows = getDb()
+    .prepare(
+      `SELECT LOWER(g.name) AS key, COUNT(*) AS n
+         FROM event_guests g
+         JOIN events e ON e.id = g.event_id
+        WHERE e.owner_id = ? AND g.rsvp = 'yes'
+        GROUP BY LOWER(g.name)`,
+    )
+    .all(ownerId) as { key: string; n: number }[];
+  return new Map(rows.map((r) => [r.key, r.n]));
+}
+
+/**
+ * Everybody who has ever answered one of your invitations and is not yet in the
+ * book.
+ *
+ * The roster would otherwise start empty and stay empty, while the answers to
+ * the question it asks — who comes to dinner, and what did they say they
+ * avoid — are already sitting in the replies. Offered as a suggestion rather
+ * than imported, because a name typed into an invitation is not always a person
+ * you keep a record of.
+ */
+export function suggestFromReplies(ownerId: string): PersonSuggestion[] {
+  const rows = getDb()
+    .prepare(
+      `SELECT g.name AS name, g.avoids AS avoids, g.note AS note, g.updated_at AS updated_at
+         FROM event_guests g
+         JOIN events e ON e.id = g.event_id
+        WHERE e.owner_id = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM people p
+             WHERE p.owner_id = e.owner_id AND LOWER(p.name) = LOWER(g.name)
+          )
+        ORDER BY g.updated_at DESC`,
+    )
+    .all(ownerId) as { name: string; avoids: string | null; note: string | null; updated_at: string | null }[];
+
+  // One entry per person, not per reply: somebody who has come to four dinners
+  // is one suggestion carrying everything those four replies said between them.
+  const byName = new Map<string, PersonSuggestion>();
+  for (const r of rows) {
+    const key = r.name.toLowerCase();
+    const existing = byName.get(key);
+    if (existing) {
+      existing.dinners += 1;
+      for (const a of parseList(r.avoids)) if (!existing.avoids.includes(a)) existing.avoids.push(a);
+      if (!existing.note && r.note) existing.note = r.note;
+      continue;
+    }
+    byName.set(key, { name: r.name, avoids: parseList(r.avoids), note: r.note, dinners: 1 });
+  }
+  return [...byName.values()];
+}
+
+/* ── the guest book: writes ────────────────────────────────────────────────── */
+
+const CHIP_IDS = new Set(DIET_CHIPS.map((c) => c.id));
+
+/** Trim, drop blanks, dedupe case-insensitively, cap. Free-text lists are typed
+ *  by hand, so "Mushrooms" and "mushrooms " are one entry. */
+function cleanWords(words: string[] | undefined): string[] {
+  if (!words) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of words) {
+    if (typeof raw !== 'string') continue;
+    const w = raw.trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (!w) continue;
+    const key = w.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(w);
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+/**
+ * Create or update one person.
+ *
+ * Keyed by id when editing and by name when not, so adding somebody who is
+ * already in the book corrects their row instead of making a second Sarah —
+ * which is the failure that would make the name-matching below unreliable.
+ */
+/** Why a write was refused, so the page can say which. */
+export type PersonWriteResult =
+  | { ok: true; person: Person }
+  | { ok: false; reason: 'name' | 'duplicate' | 'missing' };
+
+/**
+ * Write one person: a new row when `id` is absent, that row when it is given.
+ *
+ * Deliberately NOT an upsert on the name. It was, briefly, and that meant
+ * adding somebody already in the book quietly replaced everything known about
+ * them with the blank form that had just been typed — the one place in here
+ * where a record of an allergy could disappear without anyone being told.
+ * Adding a name that is taken is now refused, and editing goes through the id.
+ */
+export function upsertPerson(input: PersonInput, ownerId: string, id?: string): PersonWriteResult {
+  const db = getDb();
+  const name = String(input.name ?? '').trim().replace(/\s+/g, ' ').slice(0, 80);
+  if (!name) return { ok: false, reason: 'name' };
+
+  const existing = id
+    ? (db.prepare('SELECT * FROM people WHERE id = ? AND owner_id = ?').get(id, ownerId) as PersonRow | undefined)
+    : undefined;
+  // An id that names nobody of yours is not something to quietly create.
+  if (id && !existing) return { ok: false, reason: 'missing' };
+
+  // Two people are not one because the host retyped a name, and the unique
+  // index would refuse this anyway — better a sentence than a 500.
+  const clash = db
+    .prepare('SELECT id FROM people WHERE owner_id = ? AND LOWER(name) = LOWER(?) AND id <> ?')
+    .get(ownerId, name, existing?.id ?? '') as { id: string } | undefined;
+  if (clash) return { ok: false, reason: 'duplicate' };
+
+  const now = new Date().toISOString();
+  const fields = {
+    name,
+    avoids: JSON.stringify((input.avoids ?? []).filter((a) => CHIP_IDS.has(a))),
+    allergies: JSON.stringify(cleanWords(input.allergies)),
+    dislikes: JSON.stringify(cleanWords(input.dislikes)),
+    likes: JSON.stringify(cleanWords(input.likes)),
+    note: input.note ? String(input.note).slice(0, 2000) : null,
+    now,
+  };
+
+  if (existing) {
+    db.prepare(
+      `UPDATE people SET name = @name, avoids = @avoids, allergies = @allergies,
+         dislikes = @dislikes, likes = @likes, note = @note, updated_at = @now
+       WHERE id = @id`,
+    ).run({ ...fields, id: existing.id });
+    return { ok: true, person: getPerson(existing.id, ownerId)! };
+  }
+
+  const newId = randomUUID();
+  db.prepare(
+    `INSERT INTO people (id, owner_id, name, avoids, allergies, dislikes, likes, note, created_at, updated_at)
+     VALUES (@id, @owner_id, @name, @avoids, @allergies, @dislikes, @likes, @note, @now, @now)`,
+  ).run({ ...fields, id: newId, owner_id: ownerId });
+  return { ok: true, person: getPerson(newId, ownerId)! };
+}
+
+/** True if one of yours was deleted; false if there was none to delete. */
+export function deletePerson(id: string, ownerId: string): boolean {
+  const res = getDb().prepare('DELETE FROM people WHERE id = ? AND owner_id = ?').run(id, ownerId);
+  return res.changes > 0;
 }

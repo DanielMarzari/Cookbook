@@ -26,6 +26,7 @@ export const OWNED_TABLES = [
   'meal_plan',
   'cook_logs',
   'events',
+  'people',
   'charcuterie_boards',
   'charcuterie_pantry',
   'ideas',

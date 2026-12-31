@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import { SCHEMA_SQL } from './schema';
 import { CHARCUTERIE_SCHEMA_SQL } from './charcuterie/schema';
-import { EVENTS_SCHEMA_SQL } from './events/schema';
+import { EVENTS_SCHEMA_SQL, PEOPLE_SCHEMA_SQL } from './events/schema';
 import { IDEAS_SCHEMA_SQL } from './ideas/schema';
 import { purgeExpiredArchives } from './archive';
 import { adoptUnownedRows, ensureOwnerColumns } from './ownership';
@@ -151,6 +151,9 @@ export function getDb(): Database.Database {
     db.exec(CHARCUTERIE_SCHEMA_SQL);
     // Dinners: the invitation, the guest list and the printed card.
     db.exec(EVENTS_SCHEMA_SQL);
+    // The people you cook for, as opposed to the people who answered one
+    // invitation. Outlives every dinner, so it is its own table.
+    db.exec(PEOPLE_SCHEMA_SQL);
     ensureColumn(db, 'events', 'allow_plus_ones', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(db, 'events', 'ask_dietary', 'INTEGER NOT NULL DEFAULT 1');
     ensureColumn(db, 'events', 'seating', 'INTEGER NOT NULL DEFAULT 0');

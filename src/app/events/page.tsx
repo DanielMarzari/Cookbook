@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { listEvents } from '@/lib/events/store';
 import { formatDateLong } from '@/lib/events/format';
 import NewEventButton from '@/components/events/NewEventButton';
+import EventsNav from '@/components/events/EventsNav';
 import { getSessionUser } from '@/lib/session';
 import { redirect } from 'next/navigation';
 
@@ -25,6 +26,8 @@ export default async function EventsPage() {
         </div>
         <NewEventButton />
       </div>
+
+      <EventsNav />
 
       {events.length === 0 ? (
         <p className="text-[14px] text-text-secondary mt-12">Nothing planned. Start one.</p>

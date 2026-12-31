@@ -1,13 +1,16 @@
 'use client';
 
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import MenuCard from './MenuCard';
 import { MENU_STYLES, MENU_STOCKS } from '@/lib/events/styles';
 import {
-  DIET_CHIPS, DIET_TAGS, COURSE_SETS, coverage, coverageSummary, toCourses,
+  DIET_TAGS, COURSE_SETS, coverage, coverageSummary, toCourses,
 } from '@/lib/events/types';
 import type { DietTag, DinnerEvent, EventDish, EventGuest } from '@/lib/events/types';
+import { avoidLabels, mergeKnown, peopleByName, nameKey } from '@/lib/events/people';
+import type { MenuFlag, Person } from '@/lib/events/people';
 import { DISH_SHAPES, type DishShapeId } from '@/lib/events/shapes';
 import DishShape from './DishShape';
 import { formatDateLong } from '@/lib/events/format';
@@ -51,11 +54,17 @@ export default function EventEditor({
   dishes: initialDishes,
   guests,
   recipes,
+  known,
+  flags,
 }: {
   event: DinnerEvent;
   dishes: EventDish[];
   guests: EventGuest[];
   recipes: { id: string; title: string; recipe_title?: string; is_variation?: number }[];
+  /** Guest-book rows for the people at this table. */
+  known: Person[];
+  /** Written-down things on the menu, from the guest book. */
+  flags: MenuFlag[];
 }) {
   const router = useRouter();
   const [event, setEvent] = useState(initial);
@@ -109,10 +118,29 @@ export default function EventEditor({
     [dishes, event.id],
   );
 
-  const rows = useMemo(() => coverage(courses, guests), [courses, guests]);
+  const knownBy = useMemo(() => peopleByName(known), [known]);
+
+  /**
+   * What each guest is checked against: what they ticked, plus what the guest
+   * book already said about them.
+   *
+   * A guest who ticks nothing has not told you they eat everything — they have
+   * told you nothing, and most people filling in a form on a phone leave
+   * something out. So a standing restriction still counts here. It only ever
+   * adds: nothing in the book takes away something a guest said themselves.
+   */
+  const checked = useMemo(
+    () => guests.map((g) => ({ ...g, avoids: mergeKnown(g.avoids, knownBy.get(nameKey(g.name))) })),
+    [guests, knownBy],
+  );
+
+  const rows = useMemo(() => coverage(courses, checked), [courses, checked]);
   const summary = useMemo(() => coverageSummary(courses, rows), [courses, rows]);
   const coming = guests.filter((g) => g.rsvp === 'yes');
   const headcount = coming.reduce((n, g) => n + 1 + g.plus_ones, 0);
+
+  const allergyFlags = flags.filter((f) => f.kind === 'allergy');
+  const dislikeFlags = flags.filter((f) => f.kind === 'dislike');
 
   // The server has no origin to report, so render the path and fill the host in
   // after mount. Reading window during render makes the first client paint
@@ -536,23 +564,71 @@ export default function EventEditor({
                 ))}
               </div>
             )}
-            {guests.some((g) => g.avoids.length || g.note) && (
-              <div className="mt-4 flex flex-col gap-2">
-                {guests.filter((g) => g.avoids.length || g.note).map((g) => (
-                  <p key={g.id} className="text-[12px] text-text-secondary leading-[1.5] m-0">
-                    <span className="text-text">{g.name}.</span>{' '}
-                    {g.avoids.map((a) => DIET_CHIPS.find((c) => c.id === a)?.label ?? a).join(', ')}
-                    {g.avoids.length && g.note ? ' — ' : ''}
-                    {g.note}
-                  </p>
-                ))}
+            {guests.some((g) => g.avoids.length || g.note || knownBy.has(nameKey(g.name))) && (
+              <div className="mt-4 flex flex-col gap-3">
+                {guests
+                  .filter((g) => g.avoids.length || g.note || knownBy.has(nameKey(g.name)))
+                  .map((g) => {
+                    const person = knownBy.get(nameKey(g.name));
+                    // Only the standing restrictions they did NOT tick this
+                    // time. Printing both would read as two separate facts
+                    // about one thing, and the host would start discounting
+                    // the whole line.
+                    const extra = person ? person.avoids.filter((a) => !g.avoids.includes(a)) : [];
+                    return (
+                      <div key={g.id} className="text-[12px] leading-[1.5]">
+                        <p className="text-text-secondary m-0">
+                          <span className="text-text">{g.name}.</span>{' '}
+                          {avoidLabels(g.avoids).join(', ')}
+                          {g.avoids.length && g.note ? ' — ' : ''}
+                          {g.note}
+                        </p>
+                        {person && (extra.length > 0 || person.allergies.length > 0 || person.dislikes.length > 0) && (
+                          <p className="text-text-secondary m-0 mt-0.5 pl-3 border-l border-border">
+                            <span className="uppercase tracking-[0.1em] text-[9.5px]">From the book</span>{' '}
+                            {[
+                              person.allergies.length ? `can't have ${person.allergies.join(', ')}` : '',
+                              extra.length ? avoidLabels(extra).join(', ').toLowerCase() : '',
+                              person.dislikes.length ? `rather not ${person.dislikes.join(', ')}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
               </div>
+            )}
+            {known.length > 0 && (
+              <p className="text-[11.5px] text-text-secondary mt-4 mb-0 leading-[1.5]">
+                {known.length === 1 ? 'One guest is' : `${known.length} guests are`} in the{' '}
+                <Link href="/events/guests" className="underline underline-offset-2 hover:text-text">guest book</Link>
+                , and the check below counts what it says whether or not they said it again.
+              </p>
             )}
           </section>
 
           {/* the one panel that can tell you something */}
           <section>
             <H>Who can eat what</H>
+
+            {allergyFlags.length > 0 && (
+              <div className="mt-3 p-3 border border-[#a0522d] bg-[#f6efe9]">
+                <p className="text-[10px] uppercase tracking-[0.12em] text-[#a0522d] m-0 mb-2">
+                  Can&rsquo;t have it
+                </p>
+                <ul className="list-none p-0 m-0 flex flex-col gap-1">
+                  {allergyFlags.map((f, i) => (
+                    <li key={`${f.person}-${f.word}-${f.dishTitle}-${i}`} className="text-[12.5px] text-[#a0522d] leading-[1.5]">
+                      <span className="text-text">{f.dishTitle}</span> — {f.person} can&rsquo;t have {f.word}
+                      {f.checkedIngredients ? '' : ', and this dish names no recipe, so only its title was read'}.
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             <p className={`text-[12.5px] leading-[1.6] mt-3 p-3 border ${
               summary.startsWith('Everyone') || summary.startsWith('No replies')
                 ? 'border-border text-text-secondary'
@@ -560,6 +636,27 @@ export default function EventEditor({
             }`}>
               {summary}
             </p>
+
+            {dislikeFlags.length > 0 && (
+              <div className="mt-3 flex flex-col gap-1">
+                {dislikeFlags.map((f, i) => (
+                  <p key={`${f.person}-${f.word}-${f.dishTitle}-${i}`} className="text-[12px] text-text-secondary leading-[1.5] m-0">
+                    <span className="text-text">{f.dishTitle}</span> — {f.person} would rather not have {f.word}.
+                  </p>
+                ))}
+              </div>
+            )}
+
+            {/* Silence from the check is not the same as nothing to find. A
+                dish typed in by hand with no recipe behind it has only its
+                name to go on, and the host should know which ones those are
+                rather than reading a clean panel as a clean menu. */}
+            {known.some((p) => p.allergies.length || p.dislikes.length) && flags.length === 0 && (
+              <p className="text-[11.5px] text-text-secondary mt-3 mb-0 leading-[1.5]">
+                Nothing on the card matches what the book says they avoid. Dishes linked to one of
+                your recipes were read ingredient by ingredient; the rest, by name only.
+              </p>
+            )}
 
             {coming.length > 0 && courses.length > 0 && (
               <div className="mt-4 overflow-x-auto">
